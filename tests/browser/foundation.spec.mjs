@@ -1,0 +1,42 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+for (const scheme of ['light', 'dark']) {
+  test(`pages are accessible and load only local resources in ${scheme} mode`, async ({ page, context, baseURL }, info) => {
+    const external = [];
+    page.on('request', request => {
+      if (new URL(request.url()).origin !== baseURL) external.push(request.url());
+    });
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const path of ['/', '/renter', '/landlord', '/privacy', '/terms', '/how-we-earn', '/contact']) {
+      const response = await page.goto(path);
+      expect(response.status()).toBe(200);
+      expect(response.headers()['x-robots-tag']).toContain('noindex');
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('form, input')).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+      expect(results.violations).toEqual([]);
+      if (path === '/' && scheme === 'light') {
+        await page.screenshot({ path: `test-results/home-${info.project.name}.png`, fullPage: true });
+      }
+    }
+    expect(external).toEqual([]);
+    expect(await context.cookies()).toEqual([]);
+  });
+}
+for (const role of ['renter', 'landlord']) {
+  test(`reach the ${role} page by keyboard`, async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    await expect(page.getByText('Skip to content')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    if (role === 'landlord') await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: `I'm a ${role}`, exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/${role}$`));
+    await expect(page.getByText(/Registration is not open yet/)).toBeVisible();
+  });
+}

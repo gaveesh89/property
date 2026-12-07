@@ -1,0 +1,19 @@
+# Details to supply after the build
+
+Use this list during the final founder review. Tick an item when its answer has been approved and applied. Add new questions here as later phases uncover them. Record final decisions in DECISIONS.md. Keep credentials and personal contact details in the appropriate private settings.
+
+| Done | Founder input | Until supplied |
+| --- | --- | --- |
+| ☐ | Operator's legal name, public business address, public contact and privacy inbox, and who monitors each inbox | Contact and trust pages stay in draft. |
+| ☐ | Approved privacy notice, terms, effective dates, consent wording and versions. Confirm purposes, processor list, processing locations, lawful bases, rights and complaints route with the reviewer. | No live registration or consent capture. |
+| ☐ | Confirm the 7-day unverified expiry, the 12-month inactivity reminder and 30-day deletion window. Define last contact, treatment of withdrawals, minimum consent evidence and backup expiry. | Exercise the lifecycle with synthetic records only. |
+| ☐ | Confirm sign-up first, London launch boundary and approved UK postcode reference, including treatment of an unrecognised postcode. | Use synthetic examples to test inside and outside London. |
+| ☐ | Approve optional new-build budget bands, area choices and any remaining form or email copy, including the separate landlord-approach request, its fields and the permission recorded for an introduction. | Use review copy in preview. Never collect income. |
+| ☐ | Decide who handles follow-up, expected response times, contact channels, how to check ownership and unit, and how both parties' permissions are recorded and rechecked. | No outreach or introductions. |
+| ☐ | Define usable terms for a straight sale and for a future sale with pricing still to discuss. Approve examples for the dashboard counts. | Use labelled synthetic examples for review. |
+| ☐ | Confirm public fee disclosures, who would pay and when, and whether any referrals apply. Confirm retirement of the historic income rule. | Use only the approved “Joining is free” wording. |
+| ☐ | Supply solicitor-reviewed wording for a possible future sale and tenancy timing. Confirm estate agency, redress, AML and ICO review outcomes and any required registrations. | Keep introductions switched off. |
+| ☐ | Confirm the Stay & Own name clearance and the plan for retiring or updating the old outreach page. | Keep the new site in preview. |
+| ☐ | Identify the domain, Vercel team/project, Cloudflare account, approved plans, GitHub administrator and authorised preview reviewers. Confirm protected preview access, main-branch protection and deployment ownership. | Local review works without account changes. |
+| ☐ | Supply the named, reply-capable transactional sender, reply inbox and approved delivery-test recipients through private settings. Identify the founder-admin allow-list, incident contact and recovery owner there too. | No live sends or admin grants. |
+| ☐ | Approve the launch checklist and give separate approval for any purchase, DNS change, production migration, live email or deployment. Confirm separately if introductions may later be enabled. | Build completion alone does not authorise these actions. |
