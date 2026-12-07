@@ -17,3 +17,7 @@ Use this list during the final founder review. Tick an item when its answer has 
 | ☐ | Identify the domain, Vercel team/project, Cloudflare account, approved plans, GitHub administrator and authorised preview reviewers. Confirm protected preview access, main-branch protection and deployment ownership. | Local review works without account changes. |
 | ☐ | Supply the named, reply-capable transactional sender, reply inbox and approved delivery-test recipients through private settings. Identify the founder-admin allow-list, incident contact and recovery owner there too. | No live sends or admin grants. |
 | ☐ | Approve the launch checklist and give separate approval for any purchase, DNS change, production migration, live email or deployment. Confirm separately if introductions may later be enabled. | Build completion alone does not authorise these actions. |
+
+## Repository setup observed in Phase 1
+
+The founder approved private visibility and GitHub confirmed the change. GitHub declined main-branch protection on the current private-repository plan. At final review, decide whether to authorise a plan that supports required checks on private branches. Phase 1 is submitted by pull request for manual founder review.
