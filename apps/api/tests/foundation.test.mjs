@@ -27,8 +27,9 @@ before(async () => {
     }
   }));
   db = await mf.getD1Database('DB');
-  const sql = readFileSync(new URL('../migrations/0001_foundation.sql', import.meta.url), 'utf8');
-  const statements = sql.replace(/^--.*$/gm, '').trim().split(/;\s*(?=CREATE )/);
+  const baseSql = readFileSync(new URL('../migrations/0001_foundation.sql', import.meta.url), 'utf8');
+  const sql = baseSql + '\n' + readFileSync(new URL('../migrations/0002_renter_verification.sql', import.meta.url), 'utf8');
+  const statements = sql.replace(/^--.*$/gm, '').trim().split(/;\s*(?=CREATE |ALTER )/);
   await db.batch(statements.map(s => db.prepare(s)));
   process.env.WORKER_ORIGIN = origin;
   process.env.WORKER_HMAC_SECRET = secret;
@@ -93,4 +94,45 @@ test('consent is append-only and introductions are disabled at database level', 
   await assert.rejects(db.prepare("INSERT INTO introductions VALUES ('sample','sample',1,2,1)").run(), /introductions disabled/);
   await db.prepare("DELETE FROM contacts WHERE id='sample'").run();
   assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM consent_events').first('n'), 0);
+});
+
+test('verification saves one renter with all routes, checks consent and never sends to another address', async () => {
+  const {register,verify} = await import('../src/renter.ts');
+  const messages=[];
+  const env={DB:db,EMAIL_FROM:'pilot@example.com',WEB_ORIGIN:'https://pilot.example.com',PILOT_POSTCODES:'SW1A 1AA'};
+  const sample={email:'journey@example.com',firstName:'Example',firstChoice:'new_build',adult:true,privacy:true,marketing:false,
+    new_build:{areas:'North London',timing:'1-2y'},buy_current:{postcode:'M1 1AA',timing:'not_sure',discussed:'no',optionsFirst:true},
+    rent_to_buy:{areas:'South London',timing:'2y+',location:'either',move:'maybe'}};
+  const sender={send:async message=>{messages.push(message);}};
+  const enrol=async data=>{
+    const response=await register(env,data,sender);
+    assert.equal(response.status,202);
+    assert.equal(await response.text(),'');
+    const email=messages.at(-1);
+    assert.equal(email.to,sample.email);
+    return email.text.match(/verify#([a-f0-9]{64})/)[1];
+  };
+  const link=await enrol(sample);
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM contacts').first('n'),0);
+  // Verify through the signed Worker operation, including its Turnstile check.
+  provider={...accepted,action:'verify'};
+  const workerConfirm=async ()=>{
+    const payload={action:'verify',token:input.token,proof:link,ipKey:await sign(secret,'verify-ip'),emailKey:await sign(secret,'verify-key'),nonce:crypto.randomUUID()};
+    const body=JSON.stringify(payload),timestamp=String(Math.floor(Date.now()/1000)),path='/v1/verify';
+    return mf.dispatchFetch(origin+path,{method:'POST',body,headers:{'X-Timestamp':timestamp,'X-Signature':await sign(secret,signingInput(timestamp,body,path))}});
+  };
+  assert.equal((await mf.dispatchFetch(origin+'/v1/verify')).status,404);
+  const confirmations=await Promise.all([workerConfirm(),workerConfirm()]);
+  assert.deepEqual(confirmations.map(r=>r.status).sort(),[200,410]);
+  const saved=await confirmations.find(r=>r.status===200).json();
+  assert.equal(saved.firstChoice,'new_build');assert.equal(saved.routes.length,3);assert.equal(saved.outside,true);
+  const duplicate=await enrol({...sample,firstName:'Changed'});
+  assert.deepEqual(await (await verify(env,duplicate)).json(),saved);
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM consent_events').first('n'),2);
+  assert.equal(await db.prepare("SELECT granted FROM consent_events WHERE purpose='marketing'").first('granted'),0);
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM properties').first('n'),0);
+  const expired=await enrol(sample);
+  await db.prepare('UPDATE pending_renters SET expires_at=0').run();
+  assert.equal((await verify(env,expired)).status,410);
+  assert.equal(messages.length,3);
 });

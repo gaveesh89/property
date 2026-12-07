@@ -1,1 +1,12 @@
-{"name":"@stay-own/shared","private":true,"type":"module","exports":"./src/forms.ts","dependencies":{"zod":"^4"}}
+{
+  "name": "@stay-own/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/forms.ts",
+    "./renter": "./src/renter.ts"
+  },
+  "dependencies": {
+    "zod": "^4"
+  }
+}

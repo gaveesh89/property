@@ -1,0 +1,75 @@
+import { renter, route, type Renter } from '@stay-own/shared/renter';
+
+export interface EmailSender {
+  send(message: { from: string; to: string; subject: string; text: string }): Promise<unknown>;
+}
+export interface RenterEnv {
+  DB: D1Database;
+  EMAIL?: EmailSender;
+  EMAIL_FROM?: string;
+  WEB_ORIGIN?: string;
+  PILOT_POSTCODES?: string;
+}
+function hex(bytes: Uint8Array) {
+  return Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+}
+async function hash(value: string) {
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
+}
+export async function register(env: RenterEnv, data: Renter, sender = env.EMAIL) {
+  if (!data.email.endsWith('@example.com') || !sender || !env.EMAIL_FROM || !env.WEB_ORIGIN) return new Response(null,{status:503});
+  const origin = new URL(env.WEB_ORIGIN).origin;
+  const proof = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const tokenHash = await hash(proof);
+  await env.DB.prepare('INSERT INTO pending_renters VALUES (?,?,unixepoch()+86400)').bind(tokenHash,JSON.stringify(data)).run();
+  await sender.send({ from: env.EMAIL_FROM, to: data.email, subject: 'Verify your Stay & Own email',
+    text: `Verify your email to confirm your choices. Open this link and select Verify my email within 24 hours.\n\n${origin}/verify#${proof}\n\nIf you did not register, you can ignore this email.\n\nManage your details: ${origin}/manage` });
+  return new Response(null,{status:202});
+}
+
+export async function verify(env: RenterEnv, proof: string) {
+  const db = env.DB;
+  const key = await hash(proof);
+  const raw = await db.prepare('SELECT payload FROM pending_renters WHERE token_hash=? AND expires_at>unixepoch()').bind(key).first<string>('payload');
+  if (!raw) return new Response(null,{status:410});
+  const r = renter.parse(JSON.parse(raw));
+  const id = crypto.randomUUID();
+  const property = crypto.randomUUID();
+  const sql = (query: string, ...values: (string|number|null)[]) => db.prepare(query).bind(...values);
+  // A concurrent verification can create the contact first. Every dependent
+  // insertion below is conditional on this transaction owning the new ID.
+  const batch = [
+    sql('INSERT INTO renter_redemptions VALUES (?)',key),
+    sql("INSERT INTO contacts VALUES (?,?,?,unixepoch(),'active',unixepoch()) ON CONFLICT(email_normalised) DO NOTHING",id,r.email,r.firstName)
+  ];
+  const ifNew = ' WHERE EXISTS (SELECT 1 FROM contacts WHERE id=?)';
+  for (const choice of route.options) {
+    const data = r[choice];
+    if (!data) continue;
+    batch.push(sql('INSERT INTO renter_interests SELECT ?,?,?,?,?,?,?,?,?,?,?'+ifNew, crypto.randomUUID(),id,choice,Number(choice===r.firstChoice),
+      'areas' in data ? JSON.stringify([data.areas]) : null,data.timing,'budget' in data ? data.budget ?? null : null,
+      'location' in data ? data.location : null,'move' in data ? data.move : null,'discussed' in data ? data.discussed : null,
+      'optionsFirst' in data ? Number(data.optionsFirst) : null,id));
+  }
+  const postcode = r.address?.postcode ?? r.buy_current?.postcode;
+  const outside = postcode && env.PILOT_POSTCODES ? Number(!env.PILOT_POSTCODES.split(',').includes(postcode)) : null;
+  if (r.address) {
+    const a = r.address;
+    batch.push(sql('INSERT INTO properties(id,flat_unit,building,street,postcode,postcode_district,in_launch_area) SELECT ?,?,?,?,?,?,?'+ifNew,
+      property,a.unit||null,a.building,a.street,a.postcode,a.postcode.split(' ')[0],outside===null?null:1-outside,id));
+  }
+  if (postcode) batch.push(sql('INSERT INTO renter_homes(contact_id,property_id,postcode,outside_launch_area) SELECT ?,?,?,?'+ifNew,id,r.address?property:null,postcode,outside,id));
+  for (const [purpose, granted] of [['service',1],['marketing',Number(r.marketing)]] as const) {
+    batch.push(sql('INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp) SELECT ?,?,?,?,unixepoch()'+ifNew,id,purpose,granted,'phase3-review-v1',id));
+  }
+  try { await db.batch(batch); } catch (error) {
+    if (String(error).includes('link unavailable')) return new Response(null,{status:410});
+    throw error;
+  }
+  const rows = await sql(`SELECT c.first_name,i.route,i.is_first_choice,h.outside_launch_area
+    FROM contacts c JOIN renter_interests i ON i.contact_id=c.id LEFT JOIN renter_homes h ON h.contact_id=c.id
+    WHERE c.email_normalised=? AND c.status='active' ORDER BY i.is_first_choice DESC,i.route`,r.email)
+    .all<{first_name:string;route:string;outside_launch_area:number|null}>();
+  if (!rows.results.length) return new Response(null,{status:410});
+  return Response.json({firstName:rows.results[0].first_name,routes:rows.results.map(x=>x.route),firstChoice:rows.results[0].route,outside:rows.results[0].outside_launch_area===1},{headers:{'Cache-Control':'no-store'}});
+}

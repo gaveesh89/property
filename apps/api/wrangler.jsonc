@@ -58,5 +58,11 @@
         }
       ]
     }
-  }
+  },
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "remote": false
+    }
+  ]
 }

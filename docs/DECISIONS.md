@@ -16,3 +16,10 @@
 - Use initial limits of 20 attempts per IP and five per normalised email in each fixed five-minute window. Both counters update atomically. A five-minute cleanup removes expired counters and receipts. These limits can be tuned with synthetic pilot tests.
 - Require Siteverify success, the configured hostname and the requested form action. Fail closed if configuration or the provider is unavailable. Phase 2 integration tests intercept Siteverify locally.
 - Give preview and production separate binding names at the database level, separate secrets and explicit placeholders for the pending IDs and hostnames. Introductions stay disabled in the schema until the later permission workflow has been reviewed.
+
+## Phase 3
+
+- The renter preview accepts synthetic addresses ending in @example.com. Live collection awaits the founder's trust wording, sender and launch-area decisions. Budget bands, consent wording and the postcode fixture are for review.
+- A registration stages its choices against an independent, hashed, 24-hour link. The Worker saves the contact, routes and consent events together when the recipient confirms. Concurrent clicks can redeem a link once. A duplicate registration cannot change prior verified preferences or reactivate a withdrawn contact. Lookups for existing addresses are deferred to Phase 6.
+- Put the verification secret in the email link fragment and remove it from the browser address bar before loading the challenge. The page requires an explicit button press. Setup and tests use local mail capture. No live provider is configured.
+- Expose a preview holding page at /manage so verification messages have a working destination until the Phase 5 management flow. Matching, invitations and requests for a landlord approach remain in their assigned phases.

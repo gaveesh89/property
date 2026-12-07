@@ -1,6 +1,9 @@
 import { formCheckPath, signedForm, signingInput, validSignature } from '@stay-own/shared';
 
-interface Env {
+import { renter, proof } from "@stay-own/shared/renter";
+import { register, verify, type RenterEnv } from "./renter";
+
+interface Env extends RenterEnv {
   DB: D1Database;
   WORKER_HMAC_SECRET: string;
   TURNSTILE_SECRET: string;
@@ -34,15 +37,18 @@ async function readBody(request: Request) {
 
 export async function handle(request: Request, env: Env, siteverify = fetch) {
   const url = new URL(request.url);
-  if (url.pathname !== formCheckPath || url.search || request.method !== 'POST') return empty(404);
+  if (![formCheckPath, '/v1/renter', '/v1/verify'].includes(url.pathname) || url.search || request.method !== 'POST') return empty(404);
   const timestamp = request.headers.get('X-Timestamp') ?? '';
   const signature = request.headers.get('X-Signature') ?? '';
   const now = Math.floor(Date.now() / 1000);
   if (!/^\d{10}$/.test(timestamp) || Math.abs(now - Number(timestamp)) > 300) return empty(403);
   try {
     const body = await readBody(request);
-    if (!body || !await validSignature(env.WORKER_HMAC_SECRET, signature, signingInput(timestamp, body))) return empty(403);
-    const form = signedForm.safeParse(JSON.parse(body));
+    if (!body || !await validSignature(env.WORKER_HMAC_SECRET, signature, signingInput(timestamp, body,url.pathname))) return empty(403);
+    const input = JSON.parse(body);
+    const schema = url.pathname === '/v1/renter' ? signedForm.extend({ renter }) :
+      url.pathname === '/v1/verify' ? signedForm.extend({ proof }) : signedForm;
+    const form = schema.safeParse(input);
     if (!form.success) return empty(400);
     if (!env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return empty(503);
     const receipt = await env.DB.prepare('INSERT OR IGNORE INTO request_receipts VALUES (?, ?)').bind(signature, Number(timestamp) + 301).run();
@@ -59,7 +65,10 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
     });
     if (!response.ok) return empty(503);
     const result = await response.json<{ success?: boolean; action?: string; hostname?: string }>();
-    return empty(result.success === true && result.action === action && result.hostname === env.TURNSTILE_HOSTNAME ? 204 : 403);
+    if (result.success !== true || result.action !== action || result.hostname !== env.TURNSTILE_HOSTNAME) return empty(403);
+    if (url.pathname === '/v1/renter' && action === 'renter') return await register(env, renter.parse(input.renter));
+    if (url.pathname === '/v1/verify' && action === 'verify') return await verify(env, proof.parse(input.proof));
+    return empty(url.pathname === formCheckPath ? 204 : 400);
   } catch {
     return empty(503);
   }
@@ -70,6 +79,7 @@ export default {
   async scheduled(_event, env) {
     const now = Math.floor(Date.now() / 1000);
     await env.DB.batch([
+      env.DB.prepare('DELETE FROM pending_renters WHERE expires_at <= ?').bind(now),
       env.DB.prepare('DELETE FROM request_receipts WHERE expires_at <= ?').bind(now),
       env.DB.prepare('DELETE FROM rate_limits WHERE bucket < ?').bind(Math.floor(now / 300))
     ]);
