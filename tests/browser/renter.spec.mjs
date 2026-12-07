@@ -18,7 +18,7 @@ test('renter registration and explicit email confirmation by keyboard',async({pa
   });
   await page.goto('/renter');
   const choose=async name=>{const el=page.getByLabel(name,{exact:true});await el.focus();await page.keyboard.press('Space');};
-  const next=async(name='Continue')=>{const el=page.getByRole('button',{name,exact:true});await el.focus();await page.keyboard.press('Enter');};
+  const next=async(name='Continue')=>{const el=page.getByRole('button',{name,exact:true});await expect(el).toBeEnabled();await el.focus();await page.keyboard.press('Enter');};
   await choose("I'd consider buying a new-build home");await next();
   await page.getByRole('textbox').fill('London');await next();await next();
   await choose('Not sure yet');await next();await choose('Skip this');await next();

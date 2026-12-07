@@ -18,7 +18,7 @@ before(async () => {
   mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, scriptPath: fileURLToPath(new URL('../.wrangler/build/index.js', import.meta.url)),
     compatibilityDate: '2026-12-01', d1Databases: ['DB'],
-    bindings: { WORKER_HMAC_SECRET: secret, TURNSTILE_SECRET: 'synthetic', TURNSTILE_HOSTNAME: 'pilot.example.com' },
+    bindings: { PILOT_POSTCODES:'SW1A 1AA', WORKER_HMAC_SECRET: secret, TURNSTILE_SECRET: 'synthetic', TURNSTILE_HOSTNAME: 'pilot.example.com' },
     outboundService: async request => {
       assert.equal(request.url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
       assert.equal((await request.formData()).get('response'), input.token);
