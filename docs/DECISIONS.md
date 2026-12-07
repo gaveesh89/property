@@ -8,3 +8,11 @@
 - Keep all Phase 1 pages unindexed. A hosted preview also needs authenticated deployment protection. Use the existing repository for review and hold deployment until the hosting project and its protection can be confirmed.
 - Phase 1 has no API, database, session or email sender. Test the visible role paths and absence of data collection now. Add the corresponding privacy acceptance cases as each later capability is introduced.
 - The founder chose to keep the private GitHub repository on its current plan. Review each phase by pull request and check CI before merging. GitHub does not enforce branch protection on this plan.
+
+## Phase 2
+
+- Build the form check as a server-only helper for the registration handlers in phases 3 and 4. The Worker accepts one signed POST operation. The public pages continue to collect no details.
+- Bind each HMAC to the method, route, timestamp and exact request body. A random request nonce and an atomic D1 receipt reject reuse during the five-minute window. The web server sends keyed fingerprints of the email and platform-supplied IP address to the form-check operation.
+- Use initial limits of 20 attempts per IP and five per normalised email in each fixed five-minute window. Both counters update atomically. A five-minute cleanup removes expired counters and receipts. These limits can be tuned with synthetic pilot tests.
+- Require Siteverify success, the configured hostname and the requested form action. Fail closed if configuration or the provider is unavailable. Phase 2 integration tests intercept Siteverify locally.
+- Give preview and production separate binding names at the database level, separate secrets and explicit placeholders for the pending IDs and hostnames. Introductions stay disabled in the schema until the later permission workflow has been reviewed.

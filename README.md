@@ -11,3 +11,11 @@ Phase 1 includes the landing page, two informational role pages and the four tru
 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`. Install Chromium with `pnpm exec playwright install chromium` and run `pnpm test:e2e`. The suite starts the production build on port 3180. PR checks also audit dependencies, scan the Git history for secrets and retain desktop and mobile screenshots.
 
 For a later protected Vercel preview, select `apps/web` as the root directory and enable authenticated Deployment Protection before connecting the repository. Keep production deployment subject to explicit founder approval.
+
+## Phase 2 data foundation
+
+Run `pnpm --filter api migrate:local` to apply the versioned schema to local D1. Run `pnpm --filter api dev` for a local Worker. The root test command bundles the Worker and checks the server-only form helper against an isolated Worker runtime, D1 and a simulated Siteverify endpoint. It needs no account or secrets. The root build bundles the Worker in dry-run mode and builds the website.
+
+For manual local integration, copy `.env.example` to `apps/web/.env.local` and `apps/api/.dev.vars.example` to `apps/api/.dev.vars`. Generate one random signing secret of at least 32 bytes and set it on both servers. Use a Turnstile secret for the Worker and configure the exact widget hostname. Future form routes must derive the client IP from trusted platform metadata, call the helper on the server and proceed only on success. The helper can throw if its configuration or network connection fails.
+
+Hosted environments use their own Wrangler D1 bindings, Vercel server variables, Worker secrets and Turnstile widgets. The IDs and hostnames in the named environments await founder setup. Select the EU jurisdiction when creating each remote database. Production provisioning and migrations require separate approval. [Cloudflare D1 jurisdiction](https://developers.cloudflare.com/d1/configuration/data-location/) · [Wrangler environments](https://developers.cloudflare.com/workers/wrangler/environments/) · [Turnstile validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
