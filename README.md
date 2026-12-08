@@ -29,3 +29,11 @@ The browser tests use a synthetic widget key at build time and intercept the wid
 ## Phase 4 landlord preview
 
 Use the same synthetic preview configuration as Phase 3. At `/landlord`, enter one made-up property and rank the routes that apply. Confirm the verification email and follow the link to `/manage` to enter the terms for each route or request help. To return later, request a fresh link on that page. Verification and saved terms are visible only through the authenticated landlord flow. The browser suite reviews registration and terms at both viewport sizes. Local Worker tests cover ownership, expiry, concurrent-safe registration, help requests and renter privacy.
+
+## Phase 5 management and invitations
+
+At `/manage`, choose renter or landlord and request an email link with synthetic details. Confirm within 30 minutes to view or edit the selected role. Renter preferences, landlord property routes, terms and marketing settings can be updated. Both withdrawal and deletion ask for confirmation and apply to the email across both roles.
+
+Landlords can create or revoke a private invitation for an eligible tenanted property. Copy the newly issued link before leaving the page. The recipient sees the property type, street, postcode district and proposed routes and terms. The link expires after 60 days. Renters may share the ordinary `/landlord` link themselves without an identifier.
+
+The local D1 suite covers role isolation, editing, invitation expiry and revocation, withdrawal, deletion, and anonymised counts. Use synthetic data until the founder approves the retention decisions in `docs/PENDING_DETAILS.md`.

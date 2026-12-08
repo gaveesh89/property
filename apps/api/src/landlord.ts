@@ -18,6 +18,12 @@ export async function verifyLandlord(
   const data = purpose === 'landlord' ? landlord.parse(JSON.parse(raw)) : null;
   const email =
     data?.email ?? accessRequest.shape.email.parse(JSON.parse(raw).email);
+  const scope =
+    purpose === 'access' && JSON.parse(raw).scope === 'renter'
+      ? 'renter'
+      : 'landlord';
+  const membership =
+    scope === 'renter' ? 'renter_interests' : 'landlord_offers';
   const credential = hex(crypto.getRandomValues(new Uint8Array(32)));
   const active =
     "SELECT id FROM contacts WHERE email_normalised=? AND status='active'";
@@ -29,7 +35,8 @@ export async function verifyLandlord(
     const fingerprint = [email, a.postcode, a.building, a.street, a.unit].map(
       (v) => v.trim().toLowerCase().replace(/\s+/g, ' ')
     );
-    const propertyId = await hash(JSON.stringify(fingerprint));
+    const addressKey = await hash(JSON.stringify(fingerprint));
+    const propertyId = crypto.randomUUID();
     property = [a.unit, a.building, a.street, a.postcode]
       .filter(Boolean)
       .join(', ');
@@ -45,8 +52,8 @@ export async function verifyLandlord(
         data.name
       ),
       sql(
-        `INSERT INTO properties(id,flat_unit,building,street,postcode,postcode_district,type,occupancy,in_launch_area,registration_id)
-      SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS (${active}) ON CONFLICT(id) DO NOTHING`,
+        `INSERT INTO properties(id,flat_unit,building,street,postcode,postcode_district,type,occupancy,in_launch_area,registration_id,owner_address_key)
+      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (${active}) ON CONFLICT(owner_address_key) DO NOTHING`,
         propertyId,
         a.unit || null,
         a.building,
@@ -57,6 +64,7 @@ export async function verifyLandlord(
         data.occupancy,
         inArea,
         key,
+        addressKey,
         email
       )
     );
@@ -94,9 +102,11 @@ export async function verifyLandlord(
   }
   batch.push(
     sql(
-      `INSERT INTO landlord_sessions SELECT ?,c.id,unixepoch()+1800 FROM contacts c WHERE c.email_normalised=? AND c.status='active' AND EXISTS(SELECT 1 FROM landlord_offers o WHERE o.contact_id=c.id)`,
+      `INSERT INTO landlord_sessions(secret_hash,contact_id,expires_at,scope) SELECT ?,c.id,unixepoch()+1800,? FROM contacts c WHERE c.email_normalised=? AND (c.status='active' OR (?='access' AND c.status='withdrawn')) AND EXISTS(SELECT 1 FROM ${membership} o WHERE o.contact_id=c.id)`,
       await hash(credential),
-      email
+      scope,
+      email,
+      purpose
     )
   );
   try {
@@ -110,7 +120,7 @@ export async function verifyLandlord(
   }
   return Response.json(
     {
-      role: 'landlord',
+      role: purpose === 'access' ? 'management' : 'landlord',
       name: data?.name,
       property,
       outside,
@@ -121,7 +131,7 @@ export async function verifyLandlord(
 }
 
 const owner = `SELECT s.contact_id FROM landlord_sessions s JOIN contacts c ON c.id=s.contact_id
- WHERE s.secret_hash=? AND s.expires_at>unixepoch() AND c.status='active'`;
+ WHERE s.scope='landlord' AND s.secret_hash=? AND s.expires_at>unixepoch() AND c.status='active'`;
 export async function ownOffers(db: D1Database, session: string) {
   const secret = await hash(session);
   if (!(await db.prepare(owner).bind(secret).first()))
@@ -130,7 +140,7 @@ export async function ownOffers(db: D1Database, session: string) {
     .prepare(
       `SELECT o.id,o.route,o.rank,o.property_id,p.occupancy,
    trim(coalesce(p.flat_unit,'') || ' ' || p.building || ' ' || p.street || ', ' || p.postcode) AS property,
-   o.terms_json,o.terms_status AS status FROM landlord_offers o JOIN properties p ON p.id=o.property_id
+   p.flat_unit AS unit,p.building,p.street,p.postcode,p.type,o.terms_json,o.terms_status AS status FROM landlord_offers o JOIN properties p ON p.id=o.property_id
    WHERE o.contact_id=(${owner}) ORDER BY o.property_id,o.rank`
     )
     .bind(secret)

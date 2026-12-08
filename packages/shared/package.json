@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/forms.ts",
     "./renter": "./src/renter.ts",
-    "./landlord": "./src/landlord.ts"
+    "./landlord": "./src/landlord.ts",
+    "./manage": "./src/manage.ts"
   },
   "dependencies": {
     "zod": "^4"

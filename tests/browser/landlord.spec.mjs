@@ -27,6 +27,7 @@ test('landlord registers before terms and returns to complete them by keyboard',
       },
     })
   );
+  await page.route('**/api/profile',r=>r.fulfill({json:{scope:'landlord',status:'active',marketing:false}}));
   await page.route('**/api/offers', (r) =>
     r.fulfill({
       json: [

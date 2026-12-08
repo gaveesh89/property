@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { labels, type Offer } from '@stay-own/shared/landlord';
 import { Challenge } from '../renter/challenge';
+import { Account, type ManagedProfile } from './account';
 import { TermsForm } from './terms';
 async function fetchOffers(): Promise<Offer[]> {
   const res = await fetch('/api/offers', { cache: 'no-store' });
@@ -10,7 +11,15 @@ async function fetchOffers(): Promise<Offer[]> {
   if (!res.ok) throw Error();
   return res.json();
 }
+async function fetchProfile(): Promise<ManagedProfile | null> {
+  const r = await fetch('/api/profile', { cache: 'no-store' });
+  if (r.status === 401 || r.status === 404) return null;
+  if (!r.ok) throw Error();
+  return r.json();
+}
 export default function Page() {
+  const [profile, setProfile] = useState<ManagedProfile | null>(null),
+    [scope, setScope] = useState('renter');
   const [offers, setOffers] = useState<Offer[]>(),
     [selected, choose] = useState(''),
     [email, setEmail] = useState(''),
@@ -19,13 +28,18 @@ export default function Page() {
     [attempt, retry] = useState(0),
     [busy, setBusy] = useState(false);
   async function load() {
-    setOffers(await fetchOffers());
+    const [rows, p] = await Promise.all([fetchOffers(), fetchProfile()]);
+    setOffers(rows);
+    setProfile(p);
   }
   useEffect(() => {
     let current = true;
-    fetchOffers()
-      .then((rows) => {
-        if (current) setOffers(rows);
+    Promise.all([fetchOffers(), fetchProfile()])
+      .then(([rows, p]) => {
+        if (current) {
+          setOffers(rows);
+          setProfile(p);
+        }
       })
       .catch(() => {
         if (current) {
@@ -52,7 +66,7 @@ export default function Page() {
       const res = await fetch('/api/access', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, challenge }),
+        body: JSON.stringify({ email, challenge, scope }),
       });
       if (res.status !== 202) throw Error();
       setMessage('Check your email for the link. It lasts 30 minutes.');
@@ -84,13 +98,20 @@ export default function Page() {
           </label>
           <TermsForm key={active.id} offer={active} onSaved={load} />
         </>
-      ) : (
+      ) : profile ? null : (
         <>
           <p>
-            Request a fresh link to your landlord terms. Use made-up details
-            only. Renter editing and withdrawal will open in a later preview.
+            Request a fresh link to view, change or delete your details. Use
+            made-up details only.
           </p>
           <form onSubmit={requestLink}>
+            <label className="entry">
+              Which registration would you like to manage?
+              <select value={scope} onChange={(e) => setScope(e.target.value)}>
+                <option value="renter">Renter</option>
+                <option value="landlord">Landlord</option>
+              </select>
+            </label>
             <label className="entry">
               Email address
               <input
@@ -104,6 +125,20 @@ export default function Page() {
             <button disabled={busy}>Request a link</button>
           </form>
         </>
+      )}
+      {profile && (
+        <Account
+          key={active?.property_id ?? profile.scope}
+          profile={profile}
+          offers={offers ?? []}
+          active={active}
+          reload={load}
+          closed={(text) => {
+            setProfile(null);
+            setOffers([]);
+            setMessage(text);
+          }}
+        />
       )}
       {message && <p role="status">{message}</p>}
       <p>

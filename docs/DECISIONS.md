@@ -30,3 +30,10 @@
 - Verification opens a 30-minute landlord session. A fresh single-use email link restores access through /manage. The server keeps its credential in an HTTP-only cookie and scopes offer reads, edits and help requests to the active owner. The landlord responses use only property and offer fields.
 - A complete concession includes its comparison figure, deadline and required tenant action. Mark this usable. Keep the other saved terms partial for the dashboard until the founder supplies the classification examples. A help request preserves the saved terms and creates one open task per offer. The time to decide about a possible purchase is expressed in months.
 - Reuse the existing synthetic email setup and postcode fixture. Management of renter preferences, withdrawal, deletion and invitations belongs to Phase 5.
+
+## Phase 5
+
+- A management link opens the role selected when requesting it. A landlord session never returns renter answers, including when the same email is used for both roles. The verified email identifies the registration. Editing it would require a separate verification flow.
+- Withdrawal and deletion apply across registrations under that email. Each requires a second, explicit confirmation. Withdrawal revokes permissions, pending links, sessions and invitations, and removes open follow-up tasks. A withdrawn person may request a fresh link to delete their data.
+- In the synthetic preview, deletion removes personal records and keeps aggregate counts of deletions and consent events by wording version, purpose and decision. Final retention and minimum consent evidence await founder approval.
+- A landlord may issue a 60-day invitation for a tenanted property when at least one route includes the sitting tenant. A new link replaces previous links for that property. Editing the property or its routes revokes existing links. Link reads do not write recipient or activity information. Tenant registration uses the independent renter route.

@@ -63,7 +63,7 @@ export async function stageRegistration(
     to: data.email,
     subject:
       purpose === 'access'
-        ? 'Manage your Stay & Own property'
+        ? 'Manage your Stay & Own details'
         : 'Verify your Stay & Own email',
     text: `Open this link and select Verify my email within ${purpose === 'access' ? '30 minutes' : '24 hours'}.\n\n${origin}/verify#${proof}\n\nIf you did not register, you can ignore this email.\n\nManage your details: ${origin}/manage`,
   });
@@ -96,8 +96,6 @@ export async function verify(env: RenterEnv, proof: string) {
       r.firstName
     ),
   ];
-  const claimedContact =
-    '(SELECT contact_id FROM renter_signup_claims WHERE claim_id=?)';
   batch.push(
     sql(
       `INSERT OR IGNORE INTO renter_signup_claims SELECT c.id,? FROM contacts c
@@ -106,6 +104,48 @@ export async function verify(env: RenterEnv, proof: string) {
       r.email
     )
   );
+  batch.push(...renterWrites(env, r, id, property));
+  batch.push(sql('DELETE FROM renter_signup_claims WHERE claim_id=?', id));
+  try {
+    await db.batch(batch);
+  } catch (error) {
+    if (String(error).includes('link unavailable'))
+      return new Response(null, { status: 410 });
+    throw error;
+  }
+  const rows = await sql(
+    `SELECT c.first_name,i.route,i.is_first_choice,h.outside_launch_area
+    FROM contacts c JOIN renter_interests i ON i.contact_id=c.id LEFT JOIN renter_homes h ON h.contact_id=c.id
+    WHERE c.email_normalised=? AND c.status='active' ORDER BY i.is_first_choice DESC,i.route`,
+    r.email
+  ).all<{
+    first_name: string;
+    route: string;
+    outside_launch_area: number | null;
+  }>();
+  if (!rows.results.length) return new Response(null, { status: 410 });
+  return Response.json(
+    {
+      firstName: rows.results[0].first_name,
+      routes: rows.results.map((x) => x.route),
+      firstChoice: rows.results[0].route,
+      outside: rows.results[0].outside_launch_area === 1,
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
+}
+
+export function renterWrites(
+  env: RenterEnv,
+  r: Renter,
+  id: string,
+  property: string
+) {
+  const batch: D1PreparedStatement[] = [];
+  const sql = (query: string, ...values: (string | number | null)[]) =>
+    env.DB.prepare(query).bind(...values);
+  const claimedContact =
+    '(SELECT contact_id FROM renter_signup_claims WHERE claim_id=?)';
   const ifNew =
     ' WHERE EXISTS (SELECT 1 FROM renter_signup_claims WHERE claim_id=?)';
   for (const choice of route.options) {
@@ -180,32 +220,5 @@ export async function verify(env: RenterEnv, proof: string) {
       )
     );
   }
-  batch.push(sql('DELETE FROM renter_signup_claims WHERE claim_id=?', id));
-  try {
-    await db.batch(batch);
-  } catch (error) {
-    if (String(error).includes('link unavailable'))
-      return new Response(null, { status: 410 });
-    throw error;
-  }
-  const rows = await sql(
-    `SELECT c.first_name,i.route,i.is_first_choice,h.outside_launch_area
-    FROM contacts c JOIN renter_interests i ON i.contact_id=c.id LEFT JOIN renter_homes h ON h.contact_id=c.id
-    WHERE c.email_normalised=? AND c.status='active' ORDER BY i.is_first_choice DESC,i.route`,
-    r.email
-  ).all<{
-    first_name: string;
-    route: string;
-    outside_launch_area: number | null;
-  }>();
-  if (!rows.results.length) return new Response(null, { status: 410 });
-  return Response.json(
-    {
-      firstName: rows.results[0].first_name,
-      routes: rows.results.map((x) => x.route),
-      firstChoice: rows.results[0].route,
-      outside: rows.results[0].outside_launch_area === 1,
-    },
-    { headers: { 'Cache-Control': 'no-store' } }
-  );
+  return batch;
 }

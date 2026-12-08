@@ -83,10 +83,19 @@ export const edit = z.discriminatedUnion('intent', [
 export type Edit = z.infer<typeof edit>;
 export const challenge = z.string().min(1).max(2048);
 export const landlordRequest = z.strictObject({ landlord, challenge });
-export const accessRequest = z.strictObject({ email, challenge });
+export const accessRequest = z.strictObject({
+  email,
+  challenge,
+  scope: z.enum(['landlord', 'renter']).optional(),
+});
 export const termsRequest = z.strictObject({ edit, challenge });
 export const sessionProof = proof;
 export interface Offer {
+  unit: string | null;
+  building: string;
+  street: string;
+  postcode: string;
+  type: Landlord['type'];
   id: string;
   route: OfferRoute;
   rank: number;

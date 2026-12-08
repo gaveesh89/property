@@ -10,7 +10,9 @@ import { sign } from '@stay-own/shared';
 import { registerRequest, verifyRequest } from '@stay-own/shared/renter';
 import { signedPost } from '../../../lib/check-public-form';
 
+import { changeRequest } from '@stay-own/shared/manage';
 const requests = {
+  change: changeRequest,
   renter: registerRequest,
   landlord: landlordRequest,
   verify: verifyRequest,
@@ -22,8 +24,9 @@ export async function GET(
   _req: Request,
   context: { params: Promise<{ operation: string }> }
 ) {
+  const { operation } = await context.params;
   if (
-    (await context.params).operation !== 'offers' ||
+    !['profile', 'offers'].includes(operation) ||
     process.env.RENTER_PREVIEW !== 'true'
   )
     return new Response(null, { status: 404 });
@@ -32,7 +35,7 @@ export async function GET(
     return new Response(null, { status: 401 });
   try {
     const response = await signedPost(
-      '/v1/offers',
+      '/v1/' + operation,
       JSON.stringify({ session, nonce: crypto.randomUUID() })
     );
     return new Response(response.body, {
@@ -97,8 +100,13 @@ export async function POST(
     if (email && !email.endsWith('@example.com'))
       return new Response(null, { status: 400 });
     const session =
-      'edit' in payload ? (await cookies()).get(sessionName)?.value : undefined;
-    if ('edit' in payload && !proof.safeParse(session).success)
+      'edit' in payload || 'change' in payload
+        ? (await cookies()).get(sessionName)?.value
+        : undefined;
+    if (
+      ('edit' in payload || 'change' in payload) &&
+      !proof.safeParse(session).success
+    )
       return new Response(null, { status: 401 });
     const secret = process.env.WORKER_HMAC_SECRET ?? '';
     const identity = email
@@ -116,7 +124,7 @@ export async function POST(
     const response = await signedPost('/v1/' + operation, JSON.stringify(body));
     if (operation === 'verify' && response.ok) {
       const value = await response.json();
-      if (value.role === 'landlord') {
+      if (value.role === 'landlord' || value.role === 'management') {
         const credential = proof.parse(value.session);
         (await cookies()).set(sessionName, credential, {
           httpOnly: true,
@@ -127,7 +135,7 @@ export async function POST(
         });
         return Response.json(
           {
-            role: 'landlord',
+            role: value.role,
             property: value.property,
             name: value.name,
             outside: value.outside,
