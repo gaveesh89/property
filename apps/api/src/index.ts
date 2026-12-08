@@ -16,9 +16,19 @@ import {
 
 import { profile, manage, invitation } from './manage';
 import { change, scope } from '@stay-own/shared/manage';
+import {
+  login,
+  confirmFounder,
+  founder,
+  refreshMatches,
+  type FounderEnv,
+} from './founder';
+import { command } from '@stay-own/shared/founder';
 import { landlord, email, edit } from '@stay-own/shared/landlord';
 import { ownOffers, saveTerms, verifyLandlord } from './landlord';
 const schemas = {
+  '/v1/founder_login': signedForm.extend({ email }),
+  '/v1/founder_confirm': signedForm.extend({ proof }),
   '/v1/renter': signedForm.extend({ renter }),
   '/v1/verify': signedForm.extend({ proof }),
   '/v1/landlord': signedForm.extend({ landlord }),
@@ -28,7 +38,7 @@ const schemas = {
   [formCheckPath]: signedForm,
 } as const;
 
-interface Env extends RenterEnv {
+interface Env extends RenterEnv, FounderEnv {
   DB: D1Database;
   WORKER_HMAC_SECRET: string;
   TURNSTILE_SECRET: string;
@@ -68,7 +78,9 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
   if (
     !(
       Object.hasOwn(schemas, url.pathname) ||
-      ['/v1/offers', '/v1/profile', '/v1/invite'].includes(url.pathname)
+      ['/v1/offers', '/v1/profile', '/v1/invite', '/v1/founder'].includes(
+        url.pathname
+      )
     ) ||
     url.search ||
     request.method !== 'POST'
@@ -97,6 +109,12 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       .bind(signature, Number(timestamp) + 301)
       .run();
     if (!receipt.meta.changes) return empty(403);
+    if (url.pathname === '/v1/founder') {
+      const parsed = command.safeParse(input.command);
+      return parsed.success && proof.safeParse(input.session).success
+        ? await founder(env, input.session, parsed.data)
+        : empty(400);
+    }
     if (url.pathname === '/v1/invite')
       return proof.safeParse(input.proof).success
         ? await invitation(env.DB, input.proof)
@@ -150,6 +168,10 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       result.hostname !== env.TURNSTILE_HOSTNAME
     )
       return empty(403);
+    if (url.pathname === '/v1/founder_login' && action === 'founder_login')
+      return await login(env, email.parse(input.email));
+    if (url.pathname === '/v1/founder_confirm' && action === 'founder_confirm')
+      return await confirmFounder(env, proof.parse(input.proof));
     if (url.pathname === '/v1/renter' && action === 'renter')
       return await register(env, renter.parse(input.renter));
     if (url.pathname === '/v1/landlord' && action === 'landlord')
@@ -191,7 +213,12 @@ export default {
   },
   async scheduled(_event, env) {
     const now = Math.floor(Date.now() / 1000);
+    await refreshMatches(env.DB);
     await env.DB.batch([
+      env.DB.prepare('DELETE FROM founder_links WHERE expires_at<=?').bind(now),
+      env.DB.prepare('DELETE FROM founder_sessions WHERE expires_at<=?').bind(
+        now
+      ),
       env.DB.prepare(
         'DELETE FROM landlord_sessions WHERE expires_at <= ?'
       ).bind(now),
