@@ -15,10 +15,10 @@ export interface RenterEnv {
   WEB_ORIGIN?: string;
   PILOT_POSTCODES?: string;
 }
-function hex(bytes: Uint8Array) {
+export function hex(bytes: Uint8Array) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
-async function hash(value: string) {
+export async function hash(value: string) {
   return hex(
     new Uint8Array(
       await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -28,6 +28,14 @@ async function hash(value: string) {
 export async function register(
   env: RenterEnv,
   data: Renter,
+  sender = env.EMAIL
+) {
+  return stageRegistration(env, 'renter', data, sender);
+}
+export async function stageRegistration(
+  env: RenterEnv,
+  purpose: 'renter' | 'landlord' | 'access',
+  data: { email: string },
   sender = env.EMAIL
 ) {
   if (
@@ -41,15 +49,23 @@ export async function register(
   const proof = hex(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await hash(proof);
   await env.DB.prepare(
-    'INSERT INTO pending_renters VALUES (?,?,unixepoch()+86400)'
+    'INSERT INTO pending_renters(token_hash,payload,expires_at,purpose) VALUES (?,?,unixepoch()+?,?)'
   )
-    .bind(tokenHash, JSON.stringify(data))
+    .bind(
+      tokenHash,
+      JSON.stringify(data),
+      purpose === 'access' ? 1800 : 86400,
+      purpose
+    )
     .run();
   await sender.send({
     from: env.EMAIL_FROM,
     to: data.email,
-    subject: 'Verify your Stay & Own email',
-    text: `Verify your email to confirm your choices. Open this link and select Verify my email within 24 hours.\n\n${origin}/verify#${proof}\n\nIf you did not register, you can ignore this email.\n\nManage your details: ${origin}/manage`,
+    subject:
+      purpose === 'access'
+        ? 'Manage your Stay & Own property'
+        : 'Verify your Stay & Own email',
+    text: `Open this link and select Verify my email within ${purpose === 'access' ? '30 minutes' : '24 hours'}.\n\n${origin}/verify#${proof}\n\nIf you did not register, you can ignore this email.\n\nManage your details: ${origin}/manage`,
   });
   return new Response(null, { status: 202 });
 }
@@ -59,7 +75,7 @@ export async function verify(env: RenterEnv, proof: string) {
   const key = await hash(proof);
   const raw = await db
     .prepare(
-      'SELECT payload FROM pending_renters WHERE token_hash=? AND expires_at>unixepoch()'
+      "SELECT payload FROM pending_renters WHERE purpose='renter' AND token_hash=? AND expires_at>unixepoch()"
     )
     .bind(key)
     .first<string>('payload');
@@ -80,13 +96,25 @@ export async function verify(env: RenterEnv, proof: string) {
       r.firstName
     ),
   ];
-  const ifNew = ' WHERE EXISTS (SELECT 1 FROM contacts WHERE id=?)';
+  const claimedContact =
+    '(SELECT contact_id FROM renter_signup_claims WHERE claim_id=?)';
+  batch.push(
+    sql(
+      `INSERT OR IGNORE INTO renter_signup_claims SELECT c.id,? FROM contacts c
+    WHERE c.email_normalised=? AND c.status='active' AND NOT EXISTS (SELECT 1 FROM renter_interests i WHERE i.contact_id=c.id)`,
+      id,
+      r.email
+    )
+  );
+  const ifNew =
+    ' WHERE EXISTS (SELECT 1 FROM renter_signup_claims WHERE claim_id=?)';
   for (const choice of route.options) {
     const data = r[choice];
     if (!data) continue;
     batch.push(
       sql(
-        'INSERT INTO renter_interests SELECT ?,?,?,?,?,?,?,?,?,?,?' + ifNew,
+        `INSERT INTO renter_interests SELECT ?,${claimedContact},?,?,?,?,?,?,?,?,?` +
+          ifNew,
         crypto.randomUUID(),
         id,
         choice,
@@ -127,7 +155,7 @@ export async function verify(env: RenterEnv, proof: string) {
   if (postcode)
     batch.push(
       sql(
-        'INSERT INTO renter_homes(contact_id,property_id,postcode,outside_launch_area) SELECT ?,?,?,?' +
+        `INSERT INTO renter_homes(contact_id,property_id,postcode,outside_launch_area) SELECT ${claimedContact},?,?,?` +
           ifNew,
         id,
         r.address ? property : null,
@@ -142,7 +170,7 @@ export async function verify(env: RenterEnv, proof: string) {
   ] as const) {
     batch.push(
       sql(
-        'INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp) SELECT ?,?,?,?,unixepoch()' +
+        `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp) SELECT ${claimedContact},?,?,?,unixepoch()` +
           ifNew,
         id,
         purpose,
@@ -152,6 +180,7 @@ export async function verify(env: RenterEnv, proof: string) {
       )
     );
   }
+  batch.push(sql('DELETE FROM renter_signup_claims WHERE claim_id=?', id));
   try {
     await db.batch(batch);
   } catch (error) {

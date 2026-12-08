@@ -6,7 +6,24 @@ import {
 } from '@stay-own/shared';
 
 import { renter, proof } from '@stay-own/shared/renter';
-import { register, verify, type RenterEnv } from './renter';
+import {
+  register,
+  verify,
+  stageRegistration,
+  hash,
+  type RenterEnv,
+} from './renter';
+
+import { landlord, email, edit } from '@stay-own/shared/landlord';
+import { ownOffers, saveTerms, verifyLandlord } from './landlord';
+const schemas = {
+  '/v1/renter': signedForm.extend({ renter }),
+  '/v1/verify': signedForm.extend({ proof }),
+  '/v1/landlord': signedForm.extend({ landlord }),
+  '/v1/access': signedForm.extend({ email }),
+  '/v1/terms': signedForm.extend({ session: proof, edit }),
+  [formCheckPath]: signedForm,
+} as const;
 
 interface Env extends RenterEnv {
   DB: D1Database;
@@ -46,7 +63,7 @@ async function readBody(request: Request) {
 export async function handle(request: Request, env: Env, siteverify = fetch) {
   const url = new URL(request.url);
   if (
-    ![formCheckPath, '/v1/renter', '/v1/verify'].includes(url.pathname) ||
+    !(Object.hasOwn(schemas, url.pathname) || url.pathname === '/v1/offers') ||
     url.search ||
     request.method !== 'POST'
   )
@@ -68,21 +85,22 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
     )
       return empty(403);
     const input = JSON.parse(body);
-    const schema =
-      url.pathname === '/v1/renter'
-        ? signedForm.extend({ renter })
-        : url.pathname === '/v1/verify'
-          ? signedForm.extend({ proof })
-          : signedForm;
-    const form = schema.safeParse(input);
-    if (!form.success) return empty(400);
-    if (!env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return empty(503);
     const receipt = await env.DB.prepare(
       'INSERT OR IGNORE INTO request_receipts VALUES (?, ?)'
     )
       .bind(signature, Number(timestamp) + 301)
       .run();
     if (!receipt.meta.changes) return empty(403);
+    if (url.pathname === '/v1/offers') {
+      const session = proof.safeParse(input.session);
+      return session.success
+        ? await ownOffers(env.DB, session.data)
+        : empty(400);
+    }
+    const schema = schemas[url.pathname as keyof typeof schemas];
+    const form = schema.safeParse(input);
+    if (!form.success) return empty(400);
+    if (!env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return empty(503);
     const { ipKey, emailKey, action, token } = form.data;
     const count = env.DB
       .prepare(`INSERT INTO rate_limits(bucket,key_hash,attempts) VALUES (?,?,1)
@@ -120,8 +138,30 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       return empty(403);
     if (url.pathname === '/v1/renter' && action === 'renter')
       return await register(env, renter.parse(input.renter));
-    if (url.pathname === '/v1/verify' && action === 'verify')
-      return await verify(env, proof.parse(input.proof));
+    if (url.pathname === '/v1/landlord' && action === 'landlord')
+      return await stageRegistration(
+        env,
+        'landlord',
+        landlord.parse(input.landlord)
+      );
+    if (url.pathname === '/v1/access' && action === 'access')
+      return await stageRegistration(env, 'access', {
+        email: email.parse(input.email),
+      });
+    if (url.pathname === '/v1/terms' && action === 'terms')
+      return await saveTerms(env.DB, input.session, edit.parse(input.edit));
+    if (url.pathname === '/v1/verify' && action === 'verify') {
+      const key = await hash(input.proof);
+      const pending = await env.DB.prepare(
+        'SELECT purpose,payload FROM pending_renters WHERE token_hash=? AND expires_at>unixepoch()'
+      )
+        .bind(key)
+        .first<{ purpose: string; payload: string }>();
+      if (!pending) return empty(410);
+      return pending.purpose === 'renter'
+        ? await verify(env, input.proof)
+        : await verifyLandlord(env, key, pending.payload, pending.purpose);
+    }
     return empty(url.pathname === formCheckPath ? 204 : 400);
   } catch {
     return empty(503);
@@ -135,6 +175,9 @@ export default {
   async scheduled(_event, env) {
     const now = Math.floor(Date.now() / 1000);
     await env.DB.batch([
+      env.DB.prepare(
+        'DELETE FROM landlord_sessions WHERE expires_at <= ?'
+      ).bind(now),
       env.DB.prepare('DELETE FROM pending_renters WHERE expires_at <= ?').bind(
         now
       ),

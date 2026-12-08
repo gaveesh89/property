@@ -13,7 +13,7 @@ for (const scheme of ['light', 'dark']) {
       expect(response.status()).toBe(200);
       expect(response.headers()['x-robots-tag']).toContain('noindex');
       await expect(page.locator('h1')).toBeVisible();
-      if (path !== '/renter') await expect(page.locator('form, input')).toHaveCount(0);
+      if (!['/renter','/landlord'].includes(path)) await expect(page.locator('form, input')).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
@@ -37,7 +37,7 @@ for (const role of ['renter', 'landlord']) {
     await expect(page.getByRole('link', { name: `I'm a ${role}`, exact: true })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/${role}$`));
-    if (role === 'landlord') await expect(page.getByText(/Registration is not open yet/)).toBeVisible();
+    if (role === 'landlord') await expect(page.getByRole('heading',{name:'Tell us about your property'})).toBeVisible();
     else await expect(page.getByRole('heading', {name:'Which of these would you consider?'})).toBeVisible();
   });
 }

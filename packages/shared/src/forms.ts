@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const formCheckPath = '/v1/form-check';
-export const formAction = z.enum(['renter', 'landlord', 'verify']);
+export const formAction = z.enum(['renter', 'landlord', 'verify', 'access', 'terms']);
 export const publicForm = z.strictObject({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   token: z.string().min(1).max(2048),
