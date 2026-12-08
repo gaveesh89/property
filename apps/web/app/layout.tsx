@@ -19,6 +19,8 @@ const inter = localFont({
 });
 const mono = localFont({ src: '../fonts/ibm-plex-mono-400.woff2', variable: '--mono' });
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: { default: 'Stay & Own', template: '%s | Stay & Own' },
   robots: { index: false, follow: false }
