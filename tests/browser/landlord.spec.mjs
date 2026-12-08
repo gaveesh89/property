@@ -1,5 +1,5 @@
 import { tabTo, typeInto, selectWithKeys } from './keyboard.mjs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './privacy.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 test('landlord registers before terms and returns to complete them by keyboard', async ({

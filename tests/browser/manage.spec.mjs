@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './privacy.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 test('renter can review preferences and cancel or confirm withdrawal', async ({
