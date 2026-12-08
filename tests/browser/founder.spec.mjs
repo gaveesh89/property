@@ -67,6 +67,7 @@ test('founder confirms a private link and reviews synthetic records by keyboard'
   await page.keyboard.press('Enter');
   await expect(page.getByText('needs check')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({
     path: `test-results/founder-${info.project.name}.png`,
     fullPage: true,

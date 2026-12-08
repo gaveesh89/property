@@ -76,3 +76,5 @@ nav a { color: var(--soft); }
 .founder-record dt {font-size:1rem;text-transform:capitalize;}
 .founder summary {cursor:pointer;min-height:44px;}
 .founder input:not([type=checkbox]),.founder select {font:inherit;min-height:44px;max-width:100%;color:var(--ink);background:var(--card);border:1px solid var(--soft);border-radius:10px;padding:.4rem;}
+.founder .entry { grid-template-columns: minmax(0, 1fr); }
+.founder select { width: 100%; min-width: 0; }
