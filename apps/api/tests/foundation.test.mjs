@@ -293,6 +293,11 @@ test('founder sessions, private unit matching, consent gates, exports and active
   assert.equal((await act({kind:'outcome',id,outcome:'conversation_held'})).status,204);
   assert.equal((await act({kind:'outcome',id,outcome:'stalled',reason:'timing'})).status,204);
   assert.equal((await view('transactions')).counts.introductions,baseline.introductions+1);
+  await sql("DELETE FROM renter_homes WHERE contact_id='demo-r'").run();
+  const history=(await view('transactions')).rows.find(r=>r.id===id);
+  assert.equal(history.outcome,'stalled');
+  assert.equal(history.stall_reason,'timing');
+  assert.equal((await view('transactions')).counts.introductions,baseline.introductions+1);
   const csv=await (await act({kind:'export',tab:'transactions'})).text();
   assert.doesNotMatch(csv,/@|Example Road|ZZ1/);
   assert.ok(await sql("SELECT id FROM admin_audit WHERE action='export_transactions' AND record_id=?",id).first());

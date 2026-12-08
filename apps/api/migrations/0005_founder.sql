@@ -35,6 +35,35 @@ WHERE r.id<>l.id AND (ra.unit_key=la.unit_key OR ra.unit_key IS NULL OR la.unit_
 AND (nullif(ra.raw_unit,'') IS NULL OR nullif(la.raw_unit,'') IS NULL OR ra.raw_unit=la.raw_unit)
 AND EXISTS(SELECT 1 FROM renter_interests i WHERE i.contact_id=r.id AND (i.route='buy_current' OR (i.route='rent_to_buy' AND i.current_or_other IN ('current','either'))));
 -- statement
+-- An accepted introduction outlives edits to the two registrations. Its two
+-- consent references retain deletion cascades when a person deletes their details.
+CREATE TABLE introductions_next (
+ id TEXT PRIMARY KEY NOT NULL, match_id TEXT NOT NULL UNIQUE,
+ renter_permission INTEGER NOT NULL REFERENCES consent_events ON DELETE CASCADE,
+ landlord_permission INTEGER NOT NULL REFERENCES consent_events ON DELETE CASCADE,
+ created_at INTEGER NOT NULL, CHECK(renter_permission<>landlord_permission)
+);
+-- statement
+INSERT INTO introductions_next SELECT * FROM introductions;
+-- statement
+CREATE TABLE outcomes_backup AS SELECT * FROM outcomes;
+-- statement
+DROP TABLE outcomes;
+-- statement
+DROP TABLE introductions;
+-- statement
+ALTER TABLE introductions_next RENAME TO introductions;
+-- statement
+CREATE TABLE outcomes (
+ id TEXT PRIMARY KEY NOT NULL, introduction_id TEXT NOT NULL REFERENCES introductions ON DELETE CASCADE,
+ outcome TEXT NOT NULL, stall_reason TEXT CHECK(stall_reason IN ('price','timing','finance','property_suitability','changed_mind','other')),
+ recorded_at INTEGER NOT NULL
+);
+-- statement
+INSERT INTO outcomes SELECT * FROM outcomes_backup;
+-- statement
+DROP TABLE outcomes_backup;
+-- statement
 CREATE VIEW founder_transactions AS
 SELECT m.id,m.status,r.id renter_id,l.id landlord_id,r.first_name renter,l.first_name landlord,
  r.email_normalised renter_email,l.email_normalised landlord_email,
@@ -47,11 +76,15 @@ SELECT m.id,m.status,r.id renter_id,l.id landlord_id,r.first_name renter,l.first
  n.id introduction_id
 FROM matches m JOIN founder_candidates f ON f.renter_id=m.renter_id AND f.offer_id=m.offer_id
 JOIN active_contacts r ON r.id=m.renter_id JOIN renter_homes h ON h.contact_id=r.id JOIN properties rp ON rp.id=h.property_id
-JOIN landlord_offers o ON o.id=m.offer_id JOIN active_contacts l ON l.id=o.contact_id JOIN properties p ON p.id=o.property_id LEFT JOIN introductions n ON n.match_id=m.id;
+JOIN landlord_offers o ON o.id=m.offer_id JOIN active_contacts l ON l.id=o.contact_id JOIN properties p ON p.id=o.property_id LEFT JOIN introductions n ON n.match_id=m.id
+UNION ALL
+SELECT n.match_id,'introduced',r.id,l.id,r.first_name,l.first_name,r.email_normalised,l.email_normalised,
+ NULL,NULL,NULL,NULL,NULL,n.renter_permission,n.landlord_permission,n.id
+FROM introductions n JOIN consent_events a ON a.id=n.renter_permission JOIN active_contacts r ON r.id=a.contact_id
+JOIN consent_events b ON b.id=n.landlord_permission JOIN active_contacts l ON l.id=b.contact_id
+WHERE NOT EXISTS(SELECT 1 FROM matches m JOIN founder_candidates f ON f.renter_id=m.renter_id AND f.offer_id=m.offer_id WHERE m.id=n.match_id);
 -- statement
 CREATE TABLE introduction_gate(match_id TEXT PRIMARY KEY);
--- statement
-DROP TRIGGER introductions_disabled;
 -- statement
 CREATE TRIGGER introductions_disabled BEFORE INSERT ON introductions BEGIN
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM introduction_gate WHERE match_id=NEW.match_id) THEN RAISE(ABORT,'introductions disabled') END;
@@ -64,4 +97,12 @@ WHEN NEW.status='dismissed' AND OLD.status='confirmed' BEGIN
  INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp,scope_id)
  SELECT DISTINCT contact_id,'introduction',0,'phase6-review-dismissed-v1',unixepoch(),NEW.id
  FROM consent_events WHERE purpose='introduction' AND scope_id=NEW.id AND granted=1;
+END;
+-- statement
+CREATE TRIGGER approach_requires_current_home BEFORE INSERT ON consent_events
+WHEN NEW.purpose='approach_landlord' AND NEW.granted=1 AND NOT EXISTS(
+ SELECT 1 FROM active_contacts c JOIN renter_interests i ON i.contact_id=c.id
+ WHERE c.id=NEW.contact_id AND i.route='buy_current'
+) BEGIN
+ SELECT RAISE(ABORT,'current home interest required');
 END;

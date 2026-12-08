@@ -43,3 +43,5 @@
 The preview admits only allow-listed synthetic founder email addresses. Sign-in links last 30 minutes and are redeemed by an explicit POST. Sessions expire after eight hours. Dashboard views and CSV exports record the reviewer and row IDs. Exports use an explicit list of coded fields.
 
 Candidate review requires matching postcode, building and street. An absent unit or ambiguous matching label goes to human review. Different supplied units stay separate. A flagged home triggers no contact. A renter can independently request help approaching their landlord and withdraw that request. Recording an introduction requires human review, two current match-specific permissions and an enabled Worker flag. All configured environments keep the flag off.
+
+An accepted introduction keeps its outcomes when either party edits their registration. Its historical record uses the two consent references. Withdrawal removes it from the active dashboard and deleting a participant removes it through the consent references.
