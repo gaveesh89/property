@@ -48,7 +48,7 @@ function savedAnswers(r?: Renter): Record<string, string> {
     buildAreas: r.new_build?.areas ?? '',
     budget: r.new_build?.budget ?? '',
     buildTiming: r.new_build?.timing ?? '',
-    addAddress: a ? 'yes' : 'no',
+    addAddress: r.privateCheck ? 'yes' : 'no',
     unit: a?.unit ?? '',
     building: a?.building ?? '',
     street: a?.street ?? '',
@@ -94,10 +94,6 @@ export function RenterJourney({
         id: 'discussed',
         title: 'Have you discussed a sale with your landlord?',
         options: { ...yesNo, prefer_not: 'Prefer not to say' },
-      },
-      {
-        id: 'optionsFirst',
-        title: 'Would you like to understand your options first?',
         optional: true,
       }
     );
@@ -112,13 +108,24 @@ export function RenterJourney({
           either: 'Either',
         },
       },
-      { id: 'rentAreas', title: 'Which areas would you consider renting in?' },
+      ...(answers.location === 'current'
+        ? []
+        : [
+            {
+              id: 'rentAreas',
+              title: 'Which areas would you consider renting in?',
+            },
+          ]),
       dateQuestion('rentTiming', 'When might you be ready?'),
-      {
-        id: 'move',
-        title: 'Would you move to join a programme?',
-        options: { ...yesNo, maybe: 'Maybe' },
-      }
+      ...(answers.location === 'current'
+        ? []
+        : [
+            {
+              id: 'move',
+              title: 'Would you move to join a programme?',
+              options: { ...yesNo, maybe: 'Maybe' },
+            },
+          ])
     );
   if (selected.includes('new_build'))
     steps.push(
@@ -134,12 +141,17 @@ export function RenterJourney({
       },
       dateQuestion('buildTiming', 'When might you move?')
     );
-  steps.push({
-    id: 'addAddress',
-    title: 'Would you like to add your full address?',
-    options: { no: 'Skip this', yes: 'Add my address' },
-  });
-  if (answers.addAddress === 'yes')
+  const eligibleHome =
+    selected.includes('buy_current') ||
+    (selected.includes('rent_to_buy') &&
+      ['current', 'either'].includes(answers.location));
+  if (eligibleHome)
+    steps.push({
+      id: 'addAddress',
+      title: 'Would you like a private check for this exact home?',
+      options: { no: 'Skip this', yes: 'Ask for a private address check' },
+    });
+  if (eligibleHome && answers.addAddress === 'yes')
     steps.push({ id: 'address', title: 'What is your full address?' });
   steps.push(
     { id: 'firstName', title: 'What is your first name?' },
@@ -175,16 +187,17 @@ export function RenterJourney({
         buy_current: {
           postcode: a.postcode,
           timing: a.buyTiming,
-          discussed: a.discussed,
+          discussed: a.discussed || undefined,
           optionsFirst: a.optionsFirst === 'yes',
         },
       }),
       ...(selected.includes('rent_to_buy') && {
         rent_to_buy: {
           location: a.location,
-          areas: a.rentAreas,
+          ...(a.location === 'current'
+            ? {}
+            : { areas: a.rentAreas, move: a.move }),
           timing: a.rentTiming,
-          move: a.move,
         },
       }),
       ...(selected.includes('new_build') && {
@@ -194,16 +207,18 @@ export function RenterJourney({
           ...(a.budget && { budget: a.budget }),
         },
       }),
-      ...(a.addAddress === 'yes' && {
-        address: {
-          unit: a.unit ?? '',
-          building: a.building,
-          street: a.street,
-          postcode: selected.includes('buy_current')
-            ? a.postcode
-            : a.addressPostcode,
-        },
-      }),
+      ...(eligibleHome &&
+        a.addAddress === 'yes' && {
+          privateCheck: true,
+          address: {
+            unit: a.unit ?? '',
+            building: a.building,
+            street: a.street,
+            postcode: selected.includes('buy_current')
+              ? a.postcode
+              : a.addressPostcode,
+          },
+        }),
     };
   }
   async function advance(e: React.FormEvent) {
@@ -313,8 +328,6 @@ export function RenterJourney({
               </label>
             ))}
           </fieldset>
-        ) : step.id === 'optionsFirst' ? (
-          tick('optionsFirst', "I'd like to understand my options first")
         ) : step.id === 'address' ? (
           <>
             {field('unit', 'Flat or unit (optional)', 50, false)}
@@ -357,8 +370,8 @@ export function RenterJourney({
           <fieldset aria-labelledby="question">
             {step.id === 'addAddress' && (
               <p>
-                Add your full address if you want us to check privately whether
-                your home has also been registered.
+                Only the Stay &amp; Own team can review a possible match.
+                Entering your address sends no message to your landlord.
               </p>
             )}
             {Object.entries(step.options).map(([v, label]) => (

@@ -163,8 +163,8 @@ export function renterWrites(
         data.timing,
         'budget' in data ? (data.budget ?? null) : null,
         'location' in data ? data.location : null,
-        'move' in data ? data.move : null,
-        'discussed' in data ? data.discussed : null,
+        'move' in data ? data.move ?? null : null,
+        'discussed' in data ? data.discussed ?? null : null,
         'optionsFirst' in data ? Number(data.optionsFirst) : null,
         id
       )
@@ -195,12 +195,13 @@ export function renterWrites(
   if (postcode)
     batch.push(
       sql(
-        `INSERT INTO renter_homes(contact_id,property_id,postcode,outside_launch_area) SELECT ${claimedContact},?,?,?` +
+        `INSERT INTO renter_homes(contact_id,property_id,postcode,outside_launch_area,check_requested) SELECT ${claimedContact},?,?,?,?` +
           ifNew,
         id,
         r.address ? property : null,
         postcode,
         outside,
+        Number(!!r.privateCheck),
         id
       )
     );

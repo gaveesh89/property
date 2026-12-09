@@ -45,3 +45,7 @@ In the synthetic preview, set the Worker’s `ADMIN_EMAILS` to a comma-separated
 ## Phase 7 handover
 
 Use the [operations runbook](docs/RUNBOOK.md) for setup, recovery, deletion and incidents. The [launch checklist](docs/LAUNCH_CHECKLIST.md) brings the engineering evidence and remaining founder decisions together.
+
+## London pilot renter increment
+
+Open `/renter/estimate` to review the synthetic comparison directly. After verification, a renter can explore each selected route from their confirmation or management page. The preview uses precomputed results from the existing Home Decision File model. To regenerate them, run `scripts/build-renter-scenarios.py` from this repository with the external calculator’s Python environment. Neither repository needs a running calculator server. Apply the local migrations before using address checks or follow-up requests.

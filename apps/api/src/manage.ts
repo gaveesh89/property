@@ -29,11 +29,12 @@ export async function profile(db: D1Database, session: string) {
   if (row.scope !== 'renter' || row.status !== 'active') return json(data);
   const home = await db
     .prepare(
-      `SELECT h.postcode,p.flat_unit AS unit,p.building,p.street FROM renter_homes h LEFT JOIN properties p ON p.id=h.property_id WHERE h.contact_id=?`
+      `SELECT h.postcode,h.check_requested,p.flat_unit AS unit,p.building,p.street FROM renter_homes h LEFT JOIN properties p ON p.id=h.property_id WHERE h.contact_id=?`
     )
     .bind(row.id)
     .first<{
       postcode: string;
+      check_requested: number;
       unit: string | null;
       building: string | null;
       street: string | null;
@@ -66,14 +67,16 @@ export async function profile(db: D1Database, session: string) {
       prefs.buy_current = {
         postcode: home?.postcode,
         timing: i.timing,
-        discussed: i.discussed_with_landlord,
+        ...(i.discussed_with_landlord
+          ? { discussed: i.discussed_with_landlord }
+          : {}),
         optionsFirst: !!i.wants_options_first,
       };
     if (i.route === 'rent_to_buy')
       prefs.rent_to_buy = {
-        areas: JSON.parse(i.areas).join(', '),
+        ...(i.areas ? { areas: JSON.parse(i.areas).join(', ') } : {}),
         location: i.current_or_other,
-        move: i.would_move,
+        ...(i.would_move ? { move: i.would_move } : {}),
         timing: i.timing,
       };
     if (i.route === 'new_build')
@@ -83,6 +86,7 @@ export async function profile(db: D1Database, session: string) {
         ...(i.budget_band ? { budget: i.budget_band } : {}),
       };
   }
+  if (home?.check_requested) prefs.privateCheck = true;
   if (home?.building)
     prefs.address = {
       unit: home.unit ?? '',
@@ -177,6 +181,36 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
         )
       );
     }
+  } else if (change.kind === 'decision_task') {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    const purpose =
+      change.task === 'help' ? 'renter_decision_help' : 'renter_reminder';
+    batch.push(
+      change.requested
+        ? sql(
+            'INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at) VALUES(?,?,?,unixepoch())',
+            crypto.randomUUID(),
+            row.id,
+            purpose
+          )
+        : sql(
+            'DELETE FROM follow_ups WHERE contact_id=? AND purpose=? AND completed_at IS NULL',
+            row.id,
+            purpose
+          )
+    );
+  } else if (change.kind === 'cancel_check') {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    batch.push(
+      sql(
+        'UPDATE renter_homes SET check_requested=0 WHERE contact_id=?',
+        row.id
+      ),
+      sql(
+        'DELETE FROM matches WHERE renter_id=? AND id NOT IN (SELECT match_id FROM introductions)',
+        row.id
+      )
+    );
   } else if (change.kind === 'approach') {
     if (row.scope !== 'renter') return new Response(null, { status: 403 });
     const current = await sql(

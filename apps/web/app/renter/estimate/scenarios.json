@@ -1,0 +1,1514 @@
+[
+  {
+    "discount": 0,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2372.46,
+    "payment": 2164.13,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 52871.07,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 357128.93,
+        "own_net_cost": 19543.37,
+        "rent_net_cost": 69694.86
+      },
+      {
+        "year": 10,
+        "loan_repaid": 117426.47,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 292573.53,
+        "own_net_cost": -9115.39,
+        "rent_net_cost": 149587.45
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2372.46,
+    "payment": 2164.13,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 52871.07,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 357128.93,
+        "own_net_cost": 19543.37,
+        "rent_net_cost": 88922.71
+      },
+      {
+        "year": 10,
+        "loan_repaid": 117426.47,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 292573.53,
+        "own_net_cost": -9115.39,
+        "rent_net_cost": 191432.17
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2372.46,
+    "payment": 2164.13,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 52871.07,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 357128.93,
+        "own_net_cost": 19543.37,
+        "rent_net_cost": 108150.57
+      },
+      {
+        "year": 10,
+        "loan_repaid": 117426.47,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 292573.53,
+        "own_net_cost": -9115.39,
+        "rent_net_cost": 233276.89
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2214.11,
+    "payment": 2005.78,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 49002.46,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 330997.54,
+        "own_net_cost": 13910.93,
+        "rent_net_cost": 62040.31
+      },
+      {
+        "year": 10,
+        "loan_repaid": 108834.29,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 271165.71,
+        "own_net_cost": -19525.34,
+        "rent_net_cost": 132325.28
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2214.11,
+    "payment": 2005.78,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 49002.46,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 330997.54,
+        "own_net_cost": 13910.93,
+        "rent_net_cost": 81268.17
+      },
+      {
+        "year": 10,
+        "loan_repaid": 108834.29,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 271165.71,
+        "own_net_cost": -19525.34,
+        "rent_net_cost": 174170.01
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2214.11,
+    "payment": 2005.78,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 49002.46,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 330997.54,
+        "own_net_cost": 13910.93,
+        "rent_net_cost": 100496.02
+      },
+      {
+        "year": 10,
+        "loan_repaid": 108834.29,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 271165.71,
+        "own_net_cost": -19525.34,
+        "rent_net_cost": 216014.73
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2605.15,
+    "payment": 2396.82,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 46821.22,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 363178.78,
+        "own_net_cost": 39554.51,
+        "rent_net_cost": 69694.86
+      },
+      {
+        "year": 10,
+        "loan_repaid": 106909.65,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 303090.35,
+        "own_net_cost": 29324.0,
+        "rent_net_cost": 149587.45
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2605.15,
+    "payment": 2396.82,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 46821.22,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 363178.78,
+        "own_net_cost": 39554.51,
+        "rent_net_cost": 88922.71
+      },
+      {
+        "year": 10,
+        "loan_repaid": 106909.65,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 303090.35,
+        "own_net_cost": 29324.0,
+        "rent_net_cost": 191432.17
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2605.15,
+    "payment": 2396.82,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 46821.22,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 363178.78,
+        "own_net_cost": 39554.51,
+        "rent_net_cost": 108150.57
+      },
+      {
+        "year": 10,
+        "loan_repaid": 106909.65,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 303090.35,
+        "own_net_cost": 29324.0,
+        "rent_net_cost": 233276.89
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2429.78,
+    "payment": 2221.44,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 43395.28,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 336604.72,
+        "own_net_cost": 32457.83,
+        "rent_net_cost": 62040.31
+      },
+      {
+        "year": 10,
+        "loan_repaid": 99086.99,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 280913.01,
+        "own_net_cost": 16101.42,
+        "rent_net_cost": 132325.28
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2429.78,
+    "payment": 2221.44,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 43395.28,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 336604.72,
+        "own_net_cost": 32457.83,
+        "rent_net_cost": 81268.17
+      },
+      {
+        "year": 10,
+        "loan_repaid": 99086.99,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 280913.01,
+        "own_net_cost": 16101.42,
+        "rent_net_cost": 174170.01
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2429.78,
+    "payment": 2221.44,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 43395.28,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 336604.72,
+        "own_net_cost": 32457.83,
+        "rent_net_cost": 100496.02
+      },
+      {
+        "year": 10,
+        "loan_repaid": 99086.99,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 280913.01,
+        "own_net_cost": 16101.42,
+        "rent_net_cost": 216014.73
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2849.97,
+    "payment": 2641.64,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 41278.44,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 368721.56,
+        "own_net_cost": 59786.29,
+        "rent_net_cost": 69694.86
+      },
+      {
+        "year": 10,
+        "loan_repaid": 96956.88,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 313043.12,
+        "own_net_cost": 68654.76,
+        "rent_net_cost": 149587.45
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2849.97,
+    "payment": 2641.64,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 41278.44,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 368721.56,
+        "own_net_cost": 59786.29,
+        "rent_net_cost": 88922.71
+      },
+      {
+        "year": 10,
+        "loan_repaid": 96956.88,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 313043.12,
+        "own_net_cost": 68654.76,
+        "rent_net_cost": 191432.17
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 500000.0,
+    "upfront": 103642,
+    "monthly": 2849.97,
+    "payment": 2641.64,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 41278.44,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 368721.56,
+        "own_net_cost": 59786.29,
+        "rent_net_cost": 108150.57
+      },
+      {
+        "year": 10,
+        "loan_repaid": 96956.88,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 313043.12,
+        "own_net_cost": 68654.76,
+        "rent_net_cost": 233276.89
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2656.68,
+    "payment": 2448.35,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 38258.07,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 341741.93,
+        "own_net_cost": 51209.23,
+        "rent_net_cost": 62040.31
+      },
+      {
+        "year": 10,
+        "loan_repaid": 89862.47,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 290137.53,
+        "own_net_cost": 52554.32,
+        "rent_net_cost": 132325.28
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2656.68,
+    "payment": 2448.35,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 38258.07,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 341741.93,
+        "own_net_cost": 51209.23,
+        "rent_net_cost": 81268.17
+      },
+      {
+        "year": 10,
+        "loan_repaid": 89862.47,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 290137.53,
+        "own_net_cost": 52554.32,
+        "rent_net_cost": 174170.01
+      }
+    ]
+  },
+  {
+    "discount": 0,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 500000.0,
+    "upfront": 133642,
+    "monthly": 2656.68,
+    "payment": 2448.35,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 38258.07,
+        "price_growth_gain": 93843.15,
+        "mortgage_balance": 341741.93,
+        "own_net_cost": 51209.23,
+        "rent_net_cost": 100496.02
+      },
+      {
+        "year": 10,
+        "loan_repaid": 89862.47,
+        "price_growth_gain": 205299.38,
+        "mortgage_balance": 290137.53,
+        "own_net_cost": 52554.32,
+        "rent_net_cost": 216014.73
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2230.09,
+    "payment": 2032.17,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 49647.23,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 335352.77,
+        "own_net_cost": 17199.89,
+        "rent_net_cost": 70013.8
+      },
+      {
+        "year": 10,
+        "loan_repaid": 110266.32,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 274733.68,
+        "own_net_cost": -10742.57,
+        "rent_net_cost": 150306.7
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2230.09,
+    "payment": 2032.17,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 49647.23,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 335352.77,
+        "own_net_cost": 17199.89,
+        "rent_net_cost": 89241.65
+      },
+      {
+        "year": 10,
+        "loan_repaid": 110266.32,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 274733.68,
+        "own_net_cost": -10742.57,
+        "rent_net_cost": 192151.43
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2230.09,
+    "payment": 2032.17,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 49647.23,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 335352.77,
+        "own_net_cost": 17199.89,
+        "rent_net_cost": 108469.51
+      },
+      {
+        "year": 10,
+        "loan_repaid": 110266.32,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 274733.68,
+        "own_net_cost": -10742.57,
+        "rent_net_cost": 233996.15
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2071.74,
+    "payment": 1873.82,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 45778.61,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 309221.39,
+        "own_net_cost": 11567.44,
+        "rent_net_cost": 62359.25
+      },
+      {
+        "year": 10,
+        "loan_repaid": 101674.14,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 253325.86,
+        "own_net_cost": -21152.51,
+        "rent_net_cost": 133044.54
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2071.74,
+    "payment": 1873.82,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 45778.61,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 309221.39,
+        "own_net_cost": 11567.44,
+        "rent_net_cost": 81587.11
+      },
+      {
+        "year": 10,
+        "loan_repaid": 101674.14,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 253325.86,
+        "own_net_cost": -21152.51,
+        "rent_net_cost": 174889.26
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2071.74,
+    "payment": 1873.82,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 45778.61,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 309221.39,
+        "own_net_cost": 11567.44,
+        "rent_net_cost": 100814.96
+      },
+      {
+        "year": 10,
+        "loan_repaid": 101674.14,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 253325.86,
+        "own_net_cost": -21152.51,
+        "rent_net_cost": 216733.99
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2448.59,
+    "payment": 2250.67,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 43966.27,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 341033.73,
+        "own_net_cost": 35990.83,
+        "rent_net_cost": 70013.8
+      },
+      {
+        "year": 10,
+        "loan_repaid": 100390.77,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 284609.23,
+        "own_net_cost": 25352.97,
+        "rent_net_cost": 150306.7
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2448.59,
+    "payment": 2250.67,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 43966.27,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 341033.73,
+        "own_net_cost": 35990.83,
+        "rent_net_cost": 89241.65
+      },
+      {
+        "year": 10,
+        "loan_repaid": 100390.77,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 284609.23,
+        "own_net_cost": 25352.97,
+        "rent_net_cost": 192151.43
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2448.59,
+    "payment": 2250.67,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 43966.27,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 341033.73,
+        "own_net_cost": 35990.83,
+        "rent_net_cost": 108469.51
+      },
+      {
+        "year": 10,
+        "loan_repaid": 100390.77,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 284609.23,
+        "own_net_cost": 25352.97,
+        "rent_net_cost": 233996.15
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2273.21,
+    "payment": 2075.29,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 40540.33,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 314459.67,
+        "own_net_cost": 28894.16,
+        "rent_net_cost": 62359.25
+      },
+      {
+        "year": 10,
+        "loan_repaid": 92568.11,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 262431.89,
+        "own_net_cost": 12130.38,
+        "rent_net_cost": 133044.54
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2273.21,
+    "payment": 2075.29,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 40540.33,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 314459.67,
+        "own_net_cost": 28894.16,
+        "rent_net_cost": 81587.11
+      },
+      {
+        "year": 10,
+        "loan_repaid": 92568.11,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 262431.89,
+        "own_net_cost": 12130.38,
+        "rent_net_cost": 174889.26
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2273.21,
+    "payment": 2075.29,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 40540.33,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 314459.67,
+        "own_net_cost": 28894.16,
+        "rent_net_cost": 100814.96
+      },
+      {
+        "year": 10,
+        "loan_repaid": 92568.11,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 262431.89,
+        "own_net_cost": 12130.38,
+        "rent_net_cost": 216733.99
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2678.48,
+    "payment": 2480.56,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 38761.47,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 346238.53,
+        "own_net_cost": 54988.96,
+        "rent_net_cost": 70013.8
+      },
+      {
+        "year": 10,
+        "loan_repaid": 91044.87,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 293955.13,
+        "own_net_cost": 62285.51,
+        "rent_net_cost": 150306.7
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2678.48,
+    "payment": 2480.56,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 38761.47,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 346238.53,
+        "own_net_cost": 54988.96,
+        "rent_net_cost": 89241.65
+      },
+      {
+        "year": 10,
+        "loan_repaid": 91044.87,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 293955.13,
+        "own_net_cost": 62285.51,
+        "rent_net_cost": 192151.43
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 475000.0,
+    "upfront": 102392,
+    "monthly": 2678.48,
+    "payment": 2480.56,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 38761.47,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 346238.53,
+        "own_net_cost": 54988.96,
+        "rent_net_cost": 108469.51
+      },
+      {
+        "year": 10,
+        "loan_repaid": 91044.87,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 293955.13,
+        "own_net_cost": 62285.51,
+        "rent_net_cost": 233996.15
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2485.19,
+    "payment": 2287.27,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 35741.09,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 319258.91,
+        "own_net_cost": 46411.91,
+        "rent_net_cost": 62359.25
+      },
+      {
+        "year": 10,
+        "loan_repaid": 83950.47,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 271049.53,
+        "own_net_cost": 46185.06,
+        "rent_net_cost": 133044.54
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2485.19,
+    "payment": 2287.27,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 35741.09,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 319258.91,
+        "own_net_cost": 46411.91,
+        "rent_net_cost": 81587.11
+      },
+      {
+        "year": 10,
+        "loan_repaid": 83950.47,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 271049.53,
+        "own_net_cost": 46185.06,
+        "rent_net_cost": 174889.26
+      }
+    ]
+  },
+  {
+    "discount": 5,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 475000.0,
+    "upfront": 132392,
+    "monthly": 2485.19,
+    "payment": 2287.27,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 35741.09,
+        "price_growth_gain": 89151.0,
+        "mortgage_balance": 319258.91,
+        "own_net_cost": 46411.91,
+        "rent_net_cost": 100814.96
+      },
+      {
+        "year": 10,
+        "loan_repaid": 83950.47,
+        "price_growth_gain": 195034.41,
+        "mortgage_balance": 271049.53,
+        "own_net_cost": 46185.06,
+        "rent_net_cost": 216733.99
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2087.71,
+    "payment": 1900.21,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 46423.38,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 313576.62,
+        "own_net_cost": 14856.4,
+        "rent_net_cost": 70332.74
+      },
+      {
+        "year": 10,
+        "loan_repaid": 103106.17,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 256893.83,
+        "own_net_cost": -12369.74,
+        "rent_net_cost": 151025.96
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2087.71,
+    "payment": 1900.21,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 46423.38,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 313576.62,
+        "own_net_cost": 14856.4,
+        "rent_net_cost": 89560.59
+      },
+      {
+        "year": 10,
+        "loan_repaid": 103106.17,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 256893.83,
+        "own_net_cost": -12369.74,
+        "rent_net_cost": 192870.68
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 4,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2087.71,
+    "payment": 1900.21,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 46423.38,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 313576.62,
+        "own_net_cost": 14856.4,
+        "rent_net_cost": 108788.45
+      },
+      {
+        "year": 10,
+        "loan_repaid": 103106.17,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 256893.83,
+        "own_net_cost": -12369.74,
+        "rent_net_cost": 234715.4
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 1929.36,
+    "payment": 1741.86,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 42554.77,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 287445.23,
+        "own_net_cost": 9223.95,
+        "rent_net_cost": 62678.19
+      },
+      {
+        "year": 10,
+        "loan_repaid": 94513.99,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 235486.01,
+        "own_net_cost": -22779.68,
+        "rent_net_cost": 133763.8
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 1929.36,
+    "payment": 1741.86,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 42554.77,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 287445.23,
+        "own_net_cost": 9223.95,
+        "rent_net_cost": 81906.05
+      },
+      {
+        "year": 10,
+        "loan_repaid": 94513.99,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 235486.01,
+        "own_net_cost": -22779.68,
+        "rent_net_cost": 175608.52
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 4,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 1929.36,
+    "payment": 1741.86,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 42554.77,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 287445.23,
+        "own_net_cost": 9223.95,
+        "rent_net_cost": 101133.9
+      },
+      {
+        "year": 10,
+        "loan_repaid": 94513.99,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 235486.01,
+        "own_net_cost": -22779.68,
+        "rent_net_cost": 217453.24
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2292.02,
+    "payment": 2104.52,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 41111.32,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 318888.68,
+        "own_net_cost": 32427.16,
+        "rent_net_cost": 70332.74
+      },
+      {
+        "year": 10,
+        "loan_repaid": 93871.89,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 266128.11,
+        "own_net_cost": 21381.93,
+        "rent_net_cost": 151025.96
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2292.02,
+    "payment": 2104.52,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 41111.32,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 318888.68,
+        "own_net_cost": 32427.16,
+        "rent_net_cost": 89560.59
+      },
+      {
+        "year": 10,
+        "loan_repaid": 93871.89,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 266128.11,
+        "own_net_cost": 21381.93,
+        "rent_net_cost": 192870.68
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 5,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2292.02,
+    "payment": 2104.52,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 41111.32,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 318888.68,
+        "own_net_cost": 32427.16,
+        "rent_net_cost": 108788.45
+      },
+      {
+        "year": 10,
+        "loan_repaid": 93871.89,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 266128.11,
+        "own_net_cost": 21381.93,
+        "rent_net_cost": 234715.4
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 2116.65,
+    "payment": 1929.15,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 37685.38,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 292314.62,
+        "own_net_cost": 25330.48,
+        "rent_net_cost": 62678.19
+      },
+      {
+        "year": 10,
+        "loan_repaid": 86049.23,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 243950.77,
+        "own_net_cost": 8159.34,
+        "rent_net_cost": 133763.8
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 2116.65,
+    "payment": 1929.15,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 37685.38,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 292314.62,
+        "own_net_cost": 25330.48,
+        "rent_net_cost": 81906.05
+      },
+      {
+        "year": 10,
+        "loan_repaid": 86049.23,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 243950.77,
+        "own_net_cost": 8159.34,
+        "rent_net_cost": 175608.52
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 5,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 2116.65,
+    "payment": 1929.15,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 37685.38,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 292314.62,
+        "own_net_cost": 25330.48,
+        "rent_net_cost": 101133.9
+      },
+      {
+        "year": 10,
+        "loan_repaid": 86049.23,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 243950.77,
+        "own_net_cost": 8159.34,
+        "rent_net_cost": 217453.24
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 1500,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2506.99,
+    "payment": 2319.49,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 36244.49,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 323755.51,
+        "own_net_cost": 50191.64,
+        "rent_net_cost": 70332.74
+      },
+      {
+        "year": 10,
+        "loan_repaid": 85132.87,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 274867.13,
+        "own_net_cost": 55916.25,
+        "rent_net_cost": 151025.96
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 1800,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2506.99,
+    "payment": 2319.49,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 36244.49,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 323755.51,
+        "own_net_cost": 50191.64,
+        "rent_net_cost": 89560.59
+      },
+      {
+        "year": 10,
+        "loan_repaid": 85132.87,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 274867.13,
+        "own_net_cost": 55916.25,
+        "rent_net_cost": 192870.68
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 6,
+    "deposit": 90000,
+    "rent": 2100,
+    "price": 450000.0,
+    "upfront": 101142,
+    "monthly": 2506.99,
+    "payment": 2319.49,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 36244.49,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 323755.51,
+        "own_net_cost": 50191.64,
+        "rent_net_cost": 108788.45
+      },
+      {
+        "year": 10,
+        "loan_repaid": 85132.87,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 274867.13,
+        "own_net_cost": 55916.25,
+        "rent_net_cost": 234715.4
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 1500,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 2313.69,
+    "payment": 2126.19,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 33224.11,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 296775.89,
+        "own_net_cost": 41614.59,
+        "rent_net_cost": 62678.19
+      },
+      {
+        "year": 10,
+        "loan_repaid": 78038.46,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 251961.54,
+        "own_net_cost": 39815.81,
+        "rent_net_cost": 133763.8
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 1800,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 2313.69,
+    "payment": 2126.19,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 33224.11,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 296775.89,
+        "own_net_cost": 41614.59,
+        "rent_net_cost": 81906.05
+      },
+      {
+        "year": 10,
+        "loan_repaid": 78038.46,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 251961.54,
+        "own_net_cost": 39815.81,
+        "rent_net_cost": 175608.52
+      }
+    ]
+  },
+  {
+    "discount": 10,
+    "rate": 6,
+    "deposit": 120000,
+    "rent": 2100,
+    "price": 450000.0,
+    "upfront": 131142,
+    "monthly": 2313.69,
+    "payment": 2126.19,
+    "years": [
+      {
+        "year": 5,
+        "loan_repaid": 33224.11,
+        "price_growth_gain": 84458.84,
+        "mortgage_balance": 296775.89,
+        "own_net_cost": 41614.59,
+        "rent_net_cost": 101133.9
+      },
+      {
+        "year": 10,
+        "loan_repaid": 78038.46,
+        "price_growth_gain": 184769.44,
+        "mortgage_balance": 251961.54,
+        "own_net_cost": 39815.81,
+        "rent_net_cost": 217453.24
+      }
+    ]
+  }
+]

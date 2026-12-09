@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { shortLabels, summary, type Summary } from '@stay-own/shared/renter';
+import { RouteActions } from '../renter/route-actions';
 import { Challenge } from '../renter/challenge';
 
 export default function Page() {
@@ -78,30 +79,8 @@ export default function Page() {
             landlord.
           </p>
           {result.outside && <p>We are not operating in your area yet.</p>}
-          {result.routes.some((r) => r !== 'buy_current') && (
-            <p>
-              No home is available for this yet. We&apos;ve saved your
-              preference and will contact you if that changes.
-            </p>
-          )}
-          <p>Your interest stays private.</p>
+          <RouteActions first={result.firstChoice} routes={result.routes} />
           <Link href="/manage">Change or delete your details</Link>
-          {result.routes.includes('buy_current') && (
-            <p>
-              <Link href="/manage">
-                Ask Stay &amp; Own to help approach my landlord
-              </Link>
-            </p>
-          )}
-          {result.routes.includes('buy_current') && (
-            <p>
-              You can share this neutral link yourself:{' '}
-              <Link href="/landlord">Landlord registration</Link>.
-            </p>
-          )}
-          <p>
-            <button disabled>Home Decision File · Coming later</button>
-          </p>
         </>
       ) : (
         <>

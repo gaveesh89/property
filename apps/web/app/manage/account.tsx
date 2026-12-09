@@ -6,6 +6,8 @@ import { choices, type Renter } from '@stay-own/shared/renter';
 import { type Offer } from '@stay-own/shared/landlord';
 import { type Change } from '@stay-own/shared/manage';
 import { Challenge } from '../renter/challenge';
+import { RouteActions } from '../renter/route-actions';
+import { route } from '@stay-own/shared/renter';
 import { RenterJourney } from '../renter/journey';
 export interface ManagedProfile {
   scope: 'renter' | 'landlord';
@@ -63,13 +65,19 @@ export function Account({
       } else {
         setLink('');
         notify(
-          data.kind === 'revoke'
-            ? 'Links for this property have been revoked.'
-            : data.kind === 'approach'
-              ? data.granted
-                ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
-                : 'Your permission to approach your landlord has been withdrawn.'
-              : 'Your preference has been saved.'
+          data.kind === 'cancel_check'
+            ? 'Your private address check has been cancelled. Your route preferences are saved.'
+            : data.kind === 'decision_task'
+              ? data.requested
+                ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
+                : 'Your request is cancelled.'
+              : data.kind === 'revoke'
+                ? 'Links for this property have been revoked.'
+                : data.kind === 'approach'
+                  ? data.granted
+                    ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
+                    : 'Your permission to approach your landlord has been withdrawn.'
+                  : 'Your preference has been saved.'
         );
       }
       if (data.kind === 'approach') {
@@ -138,6 +146,78 @@ export function Account({
               <button onClick={() => setEdit(true)}>
                 View or edit your answers
               </button>
+              <RouteActions
+                key={r.firstChoice}
+                first={r.firstChoice}
+                routes={route.options.filter((route) => r[route])}
+              />
+              {r.privateCheck && (
+                <button
+                  disabled={busy}
+                  onClick={() => change({ kind: 'cancel_check' })}
+                >
+                  Cancel my private address check
+                </button>
+              )}
+              <section id="renter-help">
+                <h2>Help with my decision</h2>
+                <p>
+                  This saves a request for the team to reply to you. No message
+                  goes to your landlord.
+                </p>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'decision_task',
+                      task: 'help',
+                      requested: true,
+                    })
+                  }
+                >
+                  Request help for myself
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'decision_task',
+                      task: 'help',
+                      requested: false,
+                    })
+                  }
+                >
+                  Cancel my help request
+                </button>
+                <p>
+                  You can separately request a reminder to revisit your
+                  estimate. The pilot records the request for review.
+                </p>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'decision_task',
+                      task: 'reminder',
+                      requested: true,
+                    })
+                  }
+                >
+                  Request a reminder
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'decision_task',
+                      task: 'reminder',
+                      requested: false,
+                    })
+                  }
+                >
+                  Cancel my reminder
+                </button>
+              </section>
               {r.buy_current && (
                 <section>
                   <button onClick={() => setApproach((v) => !v)}>

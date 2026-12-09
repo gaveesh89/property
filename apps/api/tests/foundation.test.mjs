@@ -35,6 +35,8 @@ before(async () => {
   await db.batch(statements.map(s => db.prepare(s)));
   const founderSql=readFileSync(new URL('../migrations/0005_founder.sql',import.meta.url),'utf8');
   await db.batch(founderSql.split('-- statement').map(s=>db.prepare(s.trim())));
+  const checkSql=readFileSync(new URL('../migrations/0006_private_address_check.sql',import.meta.url),'utf8');
+  await db.batch(checkSql.split('-- statement').map(s=>db.prepare(s.trim())));
   process.env.WORKER_ORIGIN = origin;
   process.env.WORKER_HMAC_SECRET = secret;
 });
@@ -217,6 +219,22 @@ test('management isolates role data and removes identifying records on deletion'
  const next={...prefs,marketing:true,buy_current:{...prefs.buy_current,timing:'6-12m'},address:{...prefs.address,unit:'8'}};
  assert.equal((await manage(env,renterSession,{kind:'preferences',renter:next})).status,204);
  assert.deepEqual((await (await profile(db,renterSession)).json()).renter,next);
+ assert.equal((await manage(env,renterSession,{kind:'preferences',renter:{...next,privateCheck:true}})).status,204);
+ assert.equal((await (await profile(db,renterSession)).json()).renter.privateCheck,true);
+ assert.equal((await manage(env,ownerSession,{kind:'cancel_check'})).status,403);
+ assert.equal((await manage(env,renterSession,{kind:'cancel_check'})).status,204);
+ assert.deepEqual((await (await profile(db,renterSession)).json()).renter,next);
+ for(const task of ['help','reminder']){
+   const request={kind:'decision_task',task,requested:true};
+   assert.equal((await manage(env,ownerSession,request)).status,403);
+   assert.equal((await manage(env,renterSession,request)).status,204);
+   assert.equal((await manage(env,renterSession,request)).status,204);
+   const purpose=task==='help'?'renter_decision_help':'renter_reminder';
+   const count=()=>db.prepare('SELECT count(*) AS n FROM follow_ups WHERE purpose=? AND completed_at IS NULL').bind(purpose).first('n');
+   assert.equal(await count(),1);
+   assert.equal((await manage(env,renterSession,{...request,requested:false})).status,204);
+   assert.equal(await count(),0);
+ }
  await manage(env,ownerSession,{kind:'revoke',offerId});
  assert.equal((await invitation(db,token)).status,404);
  const expired=await invite();await db.prepare('UPDATE invitations SET expires_at=0 WHERE token_hash=?').bind(await hash(expired)).run();
@@ -275,6 +293,8 @@ test('founder sessions, private unit matching, consent gates, exports and active
   }
   const task=(await view('approaches')).rows.find(r=>r.name==='demo-r');
   assert.equal((await act({kind:'complete_task',id:task.id})).status,204);
+  assert.equal((await view('possible')).rows.filter(r=>r.renter==='demo-r').length,0);
+  await sql("UPDATE renter_homes SET check_requested=1 WHERE contact_id='demo-r'").run();
   const matched=(await view('possible')).rows.filter(r=>r.renter==='demo-r');
   assert.deepEqual(matched.map(r=>r.status).sort(),['needs_check','possible_match']);
   const {id}=matched.find(r=>r.status==='possible_match');

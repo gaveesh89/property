@@ -79,3 +79,8 @@ nav a { color: var(--soft); }
 .founder .entry { grid-template-columns: minmax(0, 1fr); }
 .founder select { width: 100%; min-width: 0; }
 .article :is(select,summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.estimate table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; font-size: .95rem; }
+.estimate caption { text-align: left; padding-block: .5rem; }
+.estimate th, .estimate td { text-align: left; vertical-align: top; padding: .45rem .2rem; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.estimate th:first-child { width: 45%; }
+.estimate details { margin-block: 1rem; }

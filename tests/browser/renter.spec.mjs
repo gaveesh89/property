@@ -56,8 +56,6 @@ test('renter registration and explicit email confirmation by keyboard', async ({
   await next();
   await choose('Not sure yet');
   await next();
-  await choose('Skip this');
-  await next();
   await typeInto(page, page.getByRole('textbox'), 'Example');
   await next();
   await typeInto(page, page.getByRole('textbox'), 'sample@example.com');

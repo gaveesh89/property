@@ -53,17 +53,21 @@ export const renter = z
       .strictObject({
         postcode,
         timing,
-        discussed: z.enum(['yes', 'no', 'prefer_not']),
+        discussed: z.enum(['yes', 'no', 'prefer_not']).optional(),
         optionsFirst: z.boolean(),
       })
       .optional(),
     rent_to_buy: z
       .strictObject({
         location: z.enum(['current', 'another', 'either']),
-        areas: area,
+        areas: area.optional(),
         timing,
-        move: z.enum(['yes', 'no', 'maybe']),
+        move: z.enum(['yes', 'no', 'maybe']).optional(),
       })
+      .refine(
+        (v) => v.location === 'current' || (!!v.areas && !!v.move),
+        'Choose areas and willingness to move'
+      )
       .optional(),
     new_build: z
       .strictObject({
@@ -73,7 +77,16 @@ export const renter = z
       })
       .optional(),
     address: address.optional(),
+    privateCheck: z.literal(true).optional(),
   })
+  .refine(
+    (r) =>
+      !r.privateCheck ||
+      (!!r.address &&
+        (!!r.buy_current ||
+          ['current', 'either'].includes(r.rent_to_buy?.location ?? ''))),
+    'Choose an eligible home for the private check'
+  )
   .refine((r) => !!r[r.firstChoice], 'Choose a first route')
   .refine(
     (r) =>
