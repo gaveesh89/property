@@ -40,7 +40,6 @@ function savedAnswers(r?: Renter): Record<string, string> {
     postcode: r.buy_current?.postcode ?? '',
     buyTiming: r.buy_current?.timing ?? '',
     discussed: r.buy_current?.discussed ?? '',
-    optionsFirst: r.buy_current?.optionsFirst ? 'yes' : 'no',
     location: r.rent_to_buy?.location ?? '',
     rentAreas: r.rent_to_buy?.areas ?? '',
     rentTiming: r.rent_to_buy?.timing ?? '',

@@ -209,7 +209,10 @@ export default function Estimate() {
           November 2026 assumptions, a first-time buyer and a 25-year repayment
           mortgage. The examples include upkeep. Service charge, ground rent and
           buildings insurance are set to £0 in this fixture. Actual costs could
-          be higher.
+          be higher. The central example assumes annual home price growth of 3.5%,
+          rent growth of 3.3%, cost growth of 2% and a 4.65% return on the
+          upfront cash retained by a renter. Annual upkeep starts at 0.5% of the
+          purchase price.
         </p>
       </details>
       <h2>What would you like to do?</h2>
