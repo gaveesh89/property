@@ -188,7 +188,7 @@ export function RenterJourney({
           postcode: a.postcode,
           timing: a.buyTiming,
           discussed: a.discussed || undefined,
-          optionsFirst: a.optionsFirst === 'yes',
+          ...(initial?.buy_current?.optionsFirst !== undefined ? {optionsFirst: initial.buy_current.optionsFirst} : {}),
         },
       }),
       ...(selected.includes('rent_to_buy') && {

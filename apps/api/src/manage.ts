@@ -52,7 +52,7 @@ export async function profile(db: D1Database, session: string) {
       would_move: string;
       budget_band: string | null;
       discussed_with_landlord: string;
-      wants_options_first: number;
+      wants_options_first: number | null;
     }>();
   const prefs: Record<string, unknown> = {
     firstName: row.firstName,
@@ -70,7 +70,7 @@ export async function profile(db: D1Database, session: string) {
         ...(i.discussed_with_landlord
           ? { discussed: i.discussed_with_landlord }
           : {}),
-        optionsFirst: !!i.wants_options_first,
+        ...(i.wants_options_first !== null ? {optionsFirst: !!i.wants_options_first} : {}),
       };
     if (i.route === 'rent_to_buy')
       prefs.rent_to_buy = {

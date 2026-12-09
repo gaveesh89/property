@@ -54,7 +54,7 @@ export const renter = z
         postcode,
         timing,
         discussed: z.enum(['yes', 'no', 'prefer_not']).optional(),
-        optionsFirst: z.boolean(),
+        optionsFirst: z.boolean().optional(),
       })
       .optional(),
     rent_to_buy: z
