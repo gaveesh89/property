@@ -37,6 +37,8 @@ before(async () => {
   await db.batch(founderSql.split('-- statement').map(s=>db.prepare(s.trim())));
   const checkSql=readFileSync(new URL('../migrations/0006_private_address_check.sql',import.meta.url),'utf8');
   await db.batch(checkSql.split('-- statement').map(s=>db.prepare(s.trim())));
+  const versionsSql=readFileSync(new URL('../migrations/0007_proposal_versions.sql',import.meta.url),'utf8');
+  await db.batch(versionsSql.split('-- statement').map(s=>db.prepare(s.trim())));
   process.env.WORKER_ORIGIN = origin;
   process.env.WORKER_HMAC_SECRET = secret;
 });
@@ -173,6 +175,12 @@ test('a verified landlord can rank routes, return to owned terms and request hel
  assert.equal(await db.prepare("SELECT count(*) AS n FROM follow_ups WHERE purpose='help_with_terms' AND completed_at IS NULL").first('n'),1);
  assert.equal((await save(0,gift)).status,204);
  assert.equal(await db.prepare('SELECT count(*) AS n FROM follow_ups WHERE completed_at IS NULL').first('n'),0);
+ const invitationHash='landlord-comparison-version-test';
+ await db.prepare('INSERT INTO invitations VALUES(?,?,unixepoch()+60,NULL)').bind(invitationHash,offers[0].id).run();
+ assert.equal((await save(2,{route:'sell',window:'6-12m',sitting:'yes',indicativePrice:500000})).status,204);
+ assert.equal((await read(first.session))[2].status,'usable');
+ assert.equal(await db.prepare('SELECT count(*) n FROM proposal_versions WHERE offer_id=?').bind(offers[2].id).first('n'),2);
+ assert.ok(await db.prepare('SELECT revoked_at FROM invitations WHERE token_hash=?').bind(invitationHash).first('revoked_at'));
  const other=await (await confirm({...sample,email:'another@example.com'})).json();
  assert.equal((await saveTerms(db,other.session,{intent:'help',offerId:offers[0].id})).status,404);
  assert.deepEqual((await read(other.session)).map(o=>o.terms),[null,null,null]);

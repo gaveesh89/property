@@ -40,6 +40,7 @@ export const terms = z.discriminatedUnion('route', [
   z.strictObject({
     route: z.literal('sell'),
     window: z.enum(['0-6m', '6-12m', '1-2y', '2y+', 'not_sure']),
+    indicativePrice: money.optional(),
     sitting: z.enum(['yes', 'no', 'maybe']).optional(),
   }),
   z.strictObject({

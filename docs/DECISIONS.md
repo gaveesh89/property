@@ -55,3 +55,9 @@ Render pages per request so each document gets a fresh script nonce. The enforce
 The revised development brief authorises a synthetic renter cost comparison. The separate Home Decision File project supplies the Python calculation engine. The generator evaluates the selected input combinations against that engine ahead of time. The browser selects the corresponding results in memory. This lets the estimate run without sending financial inputs, an address or a registration identifier to a service. The pilot uses a single clearly labelled synthetic flat and a bounded set of assumptions.
 
 Matching now requires an explicit address-check request. Existing stored addresses start with matching disabled. Cancelling a check removes pending matches and preserves route preferences. A request for help with a decision or a reminder creates a separate cancellable task for the verified renter. Neither task authorises contact with a landlord.
+
+## London pilot landlord comparison
+
+The comparison runs in browser memory. Standalone review starts with a labelled synthetic tenanted home. In landlord management the registered property's occupancy determines the available sale routes. Copying a scenario into the terms editor requires a second, explicit save. Changes to saved terms record a dated version and revoke outstanding invitations for that property.
+
+All projections share a start date. Rent, costs and mortgage rates are held constant, investment income is simple annual income from completion, and retained income earns no additional return. Market prices represent achieved prices at completion. The holding scenario uses the editable growth rate until exit. Optional tax entries are scenario estimates, with omitted taxes identified as unknown. The initial balance defaults to interest-only. The repayment option calculates monthly principal and interest over the entered term.

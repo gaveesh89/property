@@ -7,7 +7,8 @@
     "./renter": "./src/renter.ts",
     "./landlord": "./src/landlord.ts",
     "./manage": "./src/manage.ts",
-    "./founder": "./src/founder.ts"
+    "./founder": "./src/founder.ts",
+    "./landlord-comparison": "./src/landlord-comparison.ts"
   },
   "dependencies": {
     "zod": "^4"

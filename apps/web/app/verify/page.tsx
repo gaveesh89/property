@@ -67,7 +67,9 @@ export default function Page() {
             </p>
           )}
           {owner.outside && <p>We are not operating in your area yet.</p>}
-          <Link href="/manage">Manage your property terms</Link>
+          <p><Link href="/manage#compare">Compare keeping and selling this property</Link></p>
+          <p><Link href="/manage">I know my terms</Link></p>
+          <Link href="/">Come back later</Link>
         </>
       ) : result ? (
         <>

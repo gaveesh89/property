@@ -8,7 +8,7 @@ function Details({ t }: { t: Terms }) {
   if (t.route === 'sell')
     return (
       <p>
-        Sale window: {timings[t.window]}.
+        Sale window: {timings[t.window]}. {t.indicativePrice!==undefined && <>Indicative sale price: £{t.indicativePrice.toLocaleString('en-GB')}. </>}
         {t.sitting &&
           ' Would consider the sitting tenant as buyer: ' + t.sitting + '.'}
       </p>

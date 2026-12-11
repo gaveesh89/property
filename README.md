@@ -49,3 +49,7 @@ Use the [operations runbook](docs/RUNBOOK.md) for setup, recovery, deletion and 
 ## London pilot renter increment
 
 Open `/renter/estimate` to review the synthetic comparison directly. After verification, a renter can explore each selected route from their confirmation or management page. The preview uses precomputed results from the existing Home Decision File model. To regenerate them, run `scripts/build-renter-scenarios.py` from this repository with the external calculator’s Python environment. Neither repository needs a running calculator server. Apply the local migrations before using address checks or follow-up requests.
+
+## Landlord keep-versus-sell comparison
+
+Open `/landlord/compare` to try the synthetic example. In landlord management, choose the property and select **Compare keeping and selling this property** to use its occupancy and eligible proposal routes. Change the completion month, mortgage, costs and reinvestment assumptions to compare year-one income with five- and ten-year wealth. Drafting terms copies only the selected proposal fields into the private terms form. Save explicitly to record a version. Apply local migrations before saving proposals.
