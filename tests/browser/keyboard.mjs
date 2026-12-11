@@ -17,9 +17,10 @@ export async function typeInto(page, control, value) {
 
 export async function selectWithKeys(page, control, value) {
   await tabTo(page, control);
-  const index = await control.evaluate((element, target) =>
-    Array.from(element.options).findIndex(option => option.value === target), value);
-  if (index < 0) throw new Error('Expected choice is missing');
-  await page.keyboard.press('Home');
-  for (let i = 0; i < index; i++) await page.keyboard.press('ArrowDown');
+  const label = await control.evaluate((element, target) =>
+    Array.from(element.options).find(option => option.value === target)?.label, value);
+  if (!label) throw new Error('Expected choice is missing');
+  // Type-ahead selects the option on both macOS and Linux native selects.
+  await page.keyboard.type(label);
+  if (await control.inputValue() !== value) throw new Error('Keyboard selection failed: ' + label);
 }
