@@ -61,3 +61,9 @@ Matching now requires an explicit address-check request. Existing stored address
 The comparison runs in browser memory. Standalone review starts with a labelled synthetic tenanted home. In landlord management the registered property's occupancy determines the available sale routes. Copying a scenario into the terms editor requires a second, explicit save. Changes to saved terms record a dated version and revoke outstanding invitations for that property.
 
 All projections share a start date. Rent, costs and mortgage rates are held constant, investment income is simple annual income from completion, and retained income earns no additional return. Market prices represent achieved prices at completion. The holding scenario uses the editable growth rate until exit. Optional tax entries are scenario estimates, with omitted taxes identified as unknown. The initial balance defaults to interest-only. The repayment option calculates monthly principal and interest over the entered term.
+
+## December 2026 · Founder review pilot
+
+The founder records dwelling and transaction findings. Participants enter the founder’s review code independently in their role-specific management screens. The landlord can preview a request only after the renter explicitly permits disclosure. Any revised review or material proposal edit requires fresh decisions. The pilot records introductions and subsequent conversations as separate synthetic events.
+
+Tool measures cover signed-in, eligible management journeys. The public examples have no usage collection. Each participant or property counts once per action. First usable saves keep their original path even if a comparison happens later. Earlier saves and unreported registration sources are labelled unknown. Optional research uses synthetic figures supplied after simulated completion.

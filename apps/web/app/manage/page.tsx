@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { recordUsage } from '../../lib/decision-usage';
 import Link from 'next/link';
 import { labels, type Offer } from '@stay-own/shared/landlord';
 import { Challenge } from '../renter/challenge';
@@ -83,6 +84,15 @@ export default function Page() {
     }
   }
   const active = offers?.find((o) => o.id === selected) ?? offers?.[0];
+  const propertyId = active?.property_id;
+  useEffect(() => {
+    if (propertyId)
+      recordUsage({
+        role: 'landlord',
+        property: propertyId,
+        event: comparing ? 'compare' : 'direct',
+      });
+  }, [propertyId, comparing]);
   return (
     <article className="article journey">
       <h1>Manage your details</h1>
@@ -123,7 +133,19 @@ export default function Page() {
               draftRoutes={offers
                 .filter((o) => o.property_id === active.property_id)
                 .map((o) => o.route)}
+              onFinish={(event) =>
+                recordUsage({
+                  role: 'landlord',
+                  property: active.property_id,
+                  event,
+                })
+              }
               onDraft={(proposal) => {
+                recordUsage({
+                  role: 'landlord',
+                  property: active.property_id,
+                  event: 'draft',
+                });
                 const target = offers.find(
                   (o) =>
                     o.property_id === active.property_id &&

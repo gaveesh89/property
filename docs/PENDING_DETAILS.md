@@ -21,3 +21,8 @@ Use this list during the final founder review. Tick an item when its answer has 
 | ☐ | Name the founder dashboard reviewers and confirm the CSV columns, audit retention period, stall reasons and how reviewers document each person's permission. | Synthetic reviewers can test the dashboard. Introductions stay disabled. |
 | ☐ | Name the release and recovery operators, choose the recovery window and acceptable data loss, and confirm who reconciles withdrawals and deletions after a restore. Identify the person who will sign off the phone and screen-reader checks. | Rehearse using synthetic records. Keep live collection closed. |
 | ☐ | Review the synthetic renter scenarios, valuation range, mortgage and growth assumptions, omitted costs and model attribution. Confirm how a future release may obtain a property-specific valuation and which assumptions a tester should be able to vary freely. | Use the precomputed synthetic examples in the private estimate. |
+
+### Founder review pilot
+
+- Supply the staffed reply target for help requests when known. Until then the private management screen gives no promised response time.
+- Confirm the founder’s operating mailbox, the participant permission wording and the completed-case research wording before any live use.

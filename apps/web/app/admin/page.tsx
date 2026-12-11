@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import {
+  checkNames,
+  finding,
+  checks,
   tabs,
   stall,
   type Tab,
@@ -16,14 +19,16 @@ const tabNames: Record<Tab, string> = {
   transactions: 'Potential transactions',
   possible: 'Possible matches',
   approaches: 'Landlord-approach requests',
-  help: 'Help and reminder requests',
+  help: 'Landlord terms assistance',
+  renter_tasks: 'Renter help and reminders',
   new_build: 'New-build demand',
 };
 const headlines = {
   renters: 'Renter sign-ups',
   properties: 'Landlord properties',
   usable: 'Properties with usable terms',
-  introductions: 'Introductions accepted by both',
+  permitted: 'Cases with both permissions current',
+  introductions: 'Introductions simulated',
 };
 async function post(path: string, payload: unknown) {
   return fetch('/api/' + path, {
@@ -52,20 +57,43 @@ function display(value: unknown): string {
 function RecordActions({
   row,
   tab,
-  enabled,
   run,
 }: {
   row: Row;
   tab: Tab;
-  enabled: boolean;
   run: (c: Command) => Promise<boolean>;
 }) {
   const [action, select] = useState(''),
     [checked, check] = useState(false),
     [reason, setReason] = useState(''),
     [busy, setBusy] = useState(false);
+  const [disposition, setDisposition] = useState<
+    'open' | 'deferred' | 'declined'
+  >(
+    row.disposition === 'declined' || row.disposition === 'deferred'
+      ? row.disposition
+      : 'open'
+  );
+  const [blocker, setBlocker] = useState(String(row.blocker ?? ''));
+  const [findings, setFindings] = useState(() =>
+    checks.parse(
+      row.checks
+        ? JSON.parse(String(row.checks))
+        : Object.fromEntries(checkNames.map((name) => [name, 'unknown']))
+    )
+  );
+  const labels = {
+    authority: 'Ownership or authority',
+    buyer: 'Intended buyer',
+    route: 'Purchase route',
+    price: 'Price or valuation method',
+    action: 'Action due',
+    timing: 'Overlapping time windows',
+    finance: 'Financing evidence',
+  };
   const id = String(row.id);
-  const tasks = tab === 'approaches' || tab === 'help';
+  const tasks =
+    tab === 'approaches' || tab === 'help' || tab === 'renter_tasks';
   if (!tasks && tab !== 'transactions' && tab !== 'possible') return null;
   const actions: Record<string, string> = tasks
     ? { complete: 'Mark follow-up complete' }
@@ -74,25 +102,20 @@ function RecordActions({
           conversation_held: 'Record conversation held',
           completed: 'Record completed outcome',
           stalled: 'Record stalled outcome',
+          terms_agreed: 'Record terms agreed',
+          deferred: 'Record deferred case',
+          declined: 'Record declined case',
         }
       : {
-          confirm: 'Confirm unit, ownership and both parties’ wishes',
-          dismiss: 'Dismiss this flag',
-          ...(row.status === 'confirmed'
-            ? {
-                renter_yes: 'Record renter permission',
-                landlord_yes: 'Record landlord permission',
-                renter_no: 'Record renter withdrawal of permission',
-                landlord_no: 'Record landlord withdrawal of permission',
-              }
-            : {}),
-          ...(enabled &&
-          row.status === 'confirmed' &&
-          row.renter_permission === 1 &&
-          row.landlord_permission === 1
-            ? { introduce: 'Record the agreed introduction' }
+          confirm: 'Confirm dwelling and record review',
+          dismiss: 'Dismiss this address flag',
+          ...(row.compatible && row.renter_permission && row.landlord_permission
+            ? { introduce: 'Record simulated introduction' }
             : {}),
         };
+  if (!tasks)
+    for (const v of finding.options)
+      actions['finance_' + v] = 'Record finance as ' + v;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!checked || !action) return;
@@ -102,10 +125,21 @@ function RecordActions({
       cmd = {
         kind: 'review',
         id,
+        version: Number(row.version),
+        previous: row.review_id ? String(row.review_id) : null,
+        checks: findings,
+        disposition,
+        ...(blocker ? { blocker: stall.parse(blocker) } : {}),
         status: action === 'confirm' ? 'confirmed' : 'dismissed',
       };
-    else if (action === 'introduce') cmd = { kind: 'introduce', id };
+    else if (action.startsWith('finance_'))
+      cmd = { kind: 'finance', id, finding: finding.parse(action.slice(8)) };
+    else if (action === 'introduce')
+      cmd = { kind: 'introduce', id, review: String(row.review_id) };
     else if (
+      action === 'terms_agreed' ||
+      action === 'deferred' ||
+      action === 'declined' ||
       action === 'completed' ||
       action === 'conversation_held' ||
       action === 'stalled'
@@ -116,13 +150,7 @@ function RecordActions({
         outcome: action,
         ...(action === 'stalled' ? { reason: stall.parse(reason) } : {}),
       };
-    else
-      cmd = {
-        kind: 'permission',
-        id,
-        party: action.startsWith('renter') ? 'renter' : 'landlord',
-        granted: action.endsWith('yes'),
-      };
+    else return;
     setBusy(true);
     try {
       if (await run(cmd)) {
@@ -154,6 +182,63 @@ function RecordActions({
       </label>
       {action && (
         <>
+          {action === 'confirm' && (
+            <>
+              <label className="entry">
+                Case status
+                <select
+                  value={disposition}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDisposition(
+                      v === 'open' || v === 'deferred' ? v : 'declined'
+                    );
+                    check(false);
+                  }}
+                >
+                  {['open', 'deferred', 'declined'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="entry">
+                Optional blocker
+                <select
+                  value={blocker}
+                  onChange={(e) => setBlocker(e.target.value)}
+                >
+                  <option value="">None recorded</option>
+                  {stall.options.map((v) => (
+                    <option key={v} value={v}>
+                      {display(v)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {action === 'confirm' &&
+            checkNames.map((name) => (
+              <label key={name} className="entry">
+                {labels[name]}
+                <select
+                  value={findings[name]}
+                  onChange={(e) => {
+                    setFindings({
+                      ...findings,
+                      [name]: finding.parse(e.target.value),
+                    });
+                    check(false);
+                  }}
+                >
+                  {finding.options.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
           {action === 'stalled' && (
             <label className="entry">
               Reason
@@ -181,7 +266,7 @@ function RecordActions({
             {action.endsWith('_yes')
               ? 'I have explicit permission from this person for this specific introduction.'
               : action === 'confirm'
-                ? 'I checked the unit, ownership and both parties’ wishes.'
+                ? 'I verified that both addresses refer to the same dwelling and recorded my findings.'
                 : 'I confirm this record is accurate.'}
           </label>
           <button disabled={busy || !checked}>Save action</button>
@@ -345,7 +430,33 @@ export default function Page() {
           </div>
           <details>
             <summary>Counts by route, area and outcome</summary>
-            <p>Conversations held: {data.counts.conversations}</p>
+            <p>
+              {data.counts.renter_decisions} of {data.counts.estimates} verified
+              renters who viewed their estimate chose a next action.
+            </p>
+            <p>
+              {data.counts.landlord_decisions} of {data.counts.comparisons}{' '}
+              properties with a comparison recorded a decision.
+            </p>
+            <p>
+              First usable proposal saved after a comparison:{' '}
+              {data.counts.compare_saves} of {data.counts.comparisons}{' '}
+              properties. Direct terms: {data.counts.direct_saves} of{' '}
+              {data.counts.direct_entries}. Properties entering both paths:{' '}
+              {data.counts.overlap}.
+            </p>
+            <p>
+              {data.counts.usable} of {data.counts.properties} active landlord
+              properties have current usable terms.
+            </p>
+            <p>
+              {data.counts.reviewed} of {data.counts.cases} cases reviewed ·{' '}
+              {data.counts.compatible} compatible.
+            </p>
+            <p>
+              Conversations held on {data.counts.conversations} of{' '}
+              {data.counts.introductions} simulated introductions.
+            </p>
             {data.breakdown.map((r) => (
               <p key={String(r.category) + ':' + r.label}>
                 {r.category} · {display(r.label)}: {r.total}
@@ -353,6 +464,11 @@ export default function Page() {
             ))}
           </details>
           <p>Introductions are {data.enabled ? 'enabled' : 'switched off'}.</p>
+          <p>
+            All figures are synthetic. Once a review is compatible, use its
+            review ID in each participant’s private management screen. The
+            renter decides first. Revising a review requires fresh permissions.
+          </p>
           <nav className="founder-nav" aria-label="Dashboard sections">
             {tabs.options.map((t) => (
               <button
@@ -369,7 +485,10 @@ export default function Page() {
             {data.total} {data.total === 1 ? 'record' : 'records'}
           </p>
           {data.rows.map((row) => (
-            <section className="founder-record" key={row.id}>
+            <section
+              className="founder-record"
+              key={String(row.id) + String(row.review_id)}
+            >
               <dl>
                 {Object.entries(row)
                   .filter(
@@ -383,12 +502,7 @@ export default function Page() {
                     </div>
                   ))}
               </dl>
-              <RecordActions
-                row={row}
-                tab={tab}
-                enabled={data.enabled}
-                run={run}
-              />
+              <RecordActions row={row} tab={tab} run={run} />
             </section>
           ))}
           <div className="journey-actions">

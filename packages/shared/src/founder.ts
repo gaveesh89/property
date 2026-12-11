@@ -10,6 +10,7 @@ export const tabs = z.enum([
   'possible',
   'approaches',
   'help',
+  'renter_tasks',
   'new_build',
 ]);
 export type Tab = z.infer<typeof tabs>;
@@ -22,6 +23,17 @@ export const stall = z.enum([
   'changed_mind',
   'other',
 ]);
+export const checkNames = [
+  'authority',
+  'buyer',
+  'route',
+  'price',
+  'action',
+  'timing',
+  'finance',
+] as const;
+export const finding = z.enum(['unknown', 'confirmed', 'incompatible']);
+export const checks = z.record(z.enum(checkNames), finding);
 export const command = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('view'),
@@ -33,19 +45,26 @@ export const command = z.discriminatedUnion('kind', [
     kind: z.literal('review'),
     id,
     status: z.enum(['confirmed', 'dismissed']),
+    version: z.number().int().nonnegative(),
+    previous: id.nullable(),
+    checks,
+    disposition: z.enum(['open', 'deferred', 'declined']).default('open'),
+    blocker: stall.optional(),
   }),
-  z.strictObject({
-    kind: z.literal('permission'),
-    id,
-    party: z.enum(['renter', 'landlord']),
-    granted: z.boolean(),
-  }),
-  z.strictObject({ kind: z.literal('introduce'), id }),
+  z.strictObject({ kind: z.literal('finance'), id, finding }),
+  z.strictObject({ kind: z.literal('introduce'), id, review: id }),
   z
     .strictObject({
       kind: z.literal('outcome'),
       id,
-      outcome: z.enum(['conversation_held', 'completed', 'stalled']),
+      outcome: z.enum([
+        'conversation_held',
+        'completed',
+        'stalled',
+        'terms_agreed',
+        'deferred',
+        'declined',
+      ]),
       reason: stall.optional(),
     })
     .refine((x) => (x.outcome === 'stalled') === !!x.reason),

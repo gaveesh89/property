@@ -56,7 +56,11 @@ export async function refreshMatches(db: D1Database) {
     )
     .run();
 }
-const transactionRows = `SELECT t.id,t.status,t.renter,t.landlord,t.renter_address,t.property,t.renter_email,t.landlord_email,t.renter_wishes,t.landlord_wishes,coalesce(a.granted,0) renter_permission,coalesce(b.granted,0) landlord_permission,t.introduction_id,(SELECT outcome FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY recorded_at DESC,rowid DESC LIMIT 1) outcome,(SELECT stall_reason FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY recorded_at DESC,rowid DESC LIMIT 1) stall_reason FROM founder_transactions t LEFT JOIN consent_events a ON a.id=t.renter_event LEFT JOIN consent_events b ON b.id=t.landlord_event`;
+const transactionRows = `SELECT t.id,t.status,t.renter,t.landlord,t.renter_address,t.property,t.renter_wishes,t.landlord_wishes,
+ coalesce((SELECT finding FROM finance_reviews WHERE match_id=t.id ORDER BY id DESC LIMIT 1),json_extract(t.checks,'$.finance'),'unknown') finance,t.route,t.terms,t.version,t.review_id,t.checks,t.disposition,t.blocker,t.reviewed_at,t.reviewer,t.compatible,t.renter_permission,t.landlord_permission,t.introduction_id,
+ (SELECT group_concat(role||' '||figures,'; ') FROM completed_research WHERE introduction_id=t.introduction_id) optional_research,
+ (SELECT outcome FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY rowid DESC LIMIT 1) outcome,
+ (SELECT stall_reason FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY rowid DESC LIMIT 1) stall_reason FROM case_state t`;
 const queries: Record<Tab, string> = {
   people: `SELECT c.id,c.first_name name,c.email_normalised email,(SELECT group_concat(route,', ') FROM renter_interests WHERE contact_id=c.id) renter_routes,(SELECT count(DISTINCT property_id) FROM landlord_offers WHERE contact_id=c.id) properties,(SELECT route FROM renter_interests WHERE contact_id=c.id AND is_first_choice=1) first_choice,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='service' ORDER BY id DESC LIMIT 1) service,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='marketing' ORDER BY id DESC LIMIT 1) marketing,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1) approach_permission FROM active_contacts c`,
   properties: `SELECT o.id,p.id property_id,c.first_name owner,p.postcode_district district,trim(coalesce(p.flat_unit,'')||' '||p.building||' '||p.street||', '||p.postcode) address,p.occupancy,o.route,o.rank,o.terms_status,o.terms_json terms FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id JOIN properties p ON p.id=o.property_id`,
@@ -64,16 +68,40 @@ const queries: Record<Tab, string> = {
   possible:
     transactionRows + " WHERE t.status IN ('possible_match','needs_check')",
   approaches: `SELECT f.id,c.first_name name,c.email_normalised email,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id WHERE f.completed_at IS NULL AND f.purpose='approach_landlord' AND (SELECT granted FROM consent_events WHERE purpose='approach_landlord' AND contact_id=c.id ORDER BY id DESC LIMIT 1)=1`,
-  help: `SELECT f.id,c.first_name name,c.email_normalised email,o.route,p.postcode_district district,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id JOIN landlord_offers o ON o.id=f.offer_id JOIN properties p ON p.id=o.property_id WHERE f.completed_at IS NULL AND f.purpose='help_with_terms' UNION ALL SELECT f.id,c.first_name,c.email_normalised,f.purpose,NULL,f.created_at FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id WHERE f.completed_at IS NULL AND f.purpose IN ('renter_decision_help','renter_reminder')`,
+  help: `SELECT f.id,'Pilot founder' task_owner,c.first_name name,c.email_normalised email,o.route,p.postcode_district district,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id JOIN landlord_offers o ON o.id=f.offer_id JOIN properties p ON p.id=o.property_id WHERE f.completed_at IS NULL AND f.purpose='help_with_terms'`,
+  renter_tasks: `SELECT f.id,'Pilot founder' task_owner,c.first_name name,c.email_normalised email,f.purpose route,NULL district,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id WHERE f.completed_at IS NULL AND f.purpose IN ('renter_decision_help','renter_reminder')`,
   new_build: `SELECT i.id,c.first_name name,c.email_normalised email,i.areas,i.timing,i.budget_band FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id WHERE i.route='new_build'`,
 };
 const totals = `SELECT
 (SELECT count(DISTINCT i.contact_id) FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id) renters,
 (SELECT count(DISTINCT o.property_id) FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id) properties,
-(SELECT count(DISTINCT o.property_id) FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id WHERE o.terms_status='usable') usable,
+(SELECT count(DISTINCT o.property_id) FROM current_proposals o JOIN active_contacts c ON c.id=o.contact_id) usable,
+(SELECT count(DISTINCT subject) FROM pilot_usage WHERE event='estimate') estimates,
+(SELECT count(DISTINCT subject) FROM pilot_usage d WHERE event='estimate' AND EXISTS(SELECT 1 FROM pilot_usage a WHERE a.contact_id=d.contact_id AND a.subject=d.subject AND a.event IN ('finish_private','ask_help','revisit','share'))) renter_decisions,
+(SELECT count(DISTINCT subject) FROM pilot_usage WHERE event='compare') comparisons,
+(SELECT count(DISTINCT subject) FROM pilot_usage d WHERE event='compare' AND EXISTS(SELECT 1 FROM pilot_usage a WHERE a.subject=d.subject AND a.event IN ('keep_private','keep_letting','draft'))) landlord_decisions,
+(SELECT count(DISTINCT subject) FROM pilot_usage WHERE event='direct') direct_entries,
+(SELECT count(DISTINCT a.subject) FROM pilot_usage a JOIN pilot_usage b USING(subject) WHERE a.event='direct' AND b.event='compare') overlap,
+(SELECT count(DISTINCT u.subject) FROM pilot_usage u JOIN first_usable_path f ON f.property_id=u.subject WHERE f.path='compare' AND u.event='compare') compare_saves,
+(SELECT count(DISTINCT u.subject) FROM pilot_usage u JOIN first_usable_path f ON f.property_id=u.subject WHERE f.path='direct' AND u.event='direct') direct_saves,
+(SELECT count(*) FROM case_state) cases,
+(SELECT count(*) FROM case_state WHERE reviewed_at IS NOT NULL) reviewed,
+(SELECT count(*) FROM case_state WHERE compatible=1) compatible,
+(SELECT count(*) FROM case_state WHERE compatible=1 AND renter_permission=1 AND landlord_permission=1) permitted,
 (SELECT count(*) FROM founder_transactions WHERE introduction_id IS NOT NULL) introductions,
 (SELECT count(DISTINCT t.introduction_id) FROM founder_transactions t JOIN outcomes u ON u.introduction_id=t.introduction_id AND u.outcome='conversation_held') conversations`;
 const breakdown = [
+  `SELECT 'Reviewed case disposition' category,disposition label,count(*) total FROM case_state WHERE disposition IS NOT NULL GROUP BY disposition`,
+  `SELECT 'Decision tool' category, event label,count(DISTINCT subject) total FROM pilot_usage GROUP BY event`,
+  `SELECT 'First usable save by path' category,path label,count(DISTINCT f.property_id) total FROM first_usable_path f JOIN landlord_offers o ON o.property_id=f.property_id JOIN active_contacts c ON c.id=o.contact_id GROUP BY path`,
+  `SELECT role||' registration source' category,coalesce(s.source,'unknown') label,count(*) total FROM (
+   SELECT DISTINCT 'renter' role,i.contact_id FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id UNION ALL
+   SELECT DISTINCT 'landlord',o.contact_id FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id
+  ) registrations LEFT JOIN registration_sources s USING(role,contact_id) GROUP BY role,2`,
+  `SELECT 'All selected renter routes' category,i.route label,count(DISTINCT c.id) total FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id GROUP BY i.route`,
+  `SELECT 'Usable proposals by route' category,o.route label,count(DISTINCT property_id) total FROM current_proposals o JOIN active_contacts c ON c.id=o.contact_id GROUP BY o.route`,
+  `SELECT 'Finance review' category,coalesce((SELECT finding FROM finance_reviews WHERE match_id=case_state.id ORDER BY id DESC LIMIT 1),json_extract(checks,'$.finance'),'unknown') label,count(*) total FROM case_state GROUP BY 2`,
+  `SELECT 'Timing review' category,coalesce(json_extract(checks,'$.timing'),'unknown') label,count(*) total FROM case_state GROUP BY 2`,
   `SELECT 'Renter first choice' category,i.route label,count(*) total FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id WHERE is_first_choice=1 GROUP BY i.route`,
   `SELECT 'Renter area' category,coalesce(substr(h.postcode,1,instr(h.postcode,' ')-1),json_extract(i.areas,'$[0]'),'Unspecified') label,count(*) total FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id LEFT JOIN renter_homes h ON h.contact_id=c.id WHERE i.is_first_choice=1 GROUP BY 2`,
   `SELECT 'Landlord route' category,route label,count(DISTINCT property_id) total FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id GROUP BY route`,
@@ -104,6 +132,7 @@ const columns: Record<Tab, string[]> = {
   possible: ['id', 'status'],
   approaches: ['id', 'requested'],
   help: ['id', 'route', 'requested'],
+  renter_tasks: ['id', 'route', 'requested'],
   new_build: ['id', 'timing', 'budget_band'],
 };
 function csvCell(value: unknown) {
@@ -170,40 +199,59 @@ export async function founder(env: FounderEnv, session: string, cmd: Command) {
     }
     return json({
       counts: batch[3].results[0],
-      breakdown: batch[4].results,
+      breakdown: batch.slice(5).flatMap((result) => result.results),
       rows: batch[2].results,
-      total: batch[5].results[0].total,
-      enabled: env.INTRODUCTIONS_ENABLED === 'true',
+      total: batch[4].results[0].total,
+      enabled: false,
     });
   }
   let mutation: D1PreparedStatement;
-  if (cmd.kind === 'complete_task')
+  if (cmd.kind === 'finance')
+    mutation = sql(
+      'INSERT INTO finance_reviews(match_id,reviewer,finding,recorded_at) SELECT id,?,?,unixepoch() FROM case_state WHERE id=?',
+      admin,
+      cmd.finding,
+      cmd.id
+    );
+  else if (cmd.kind === 'complete_task')
     mutation = sql(
       `UPDATE follow_ups SET completed_at=unixepoch() WHERE id=? AND completed_at IS NULL AND contact_id IN (SELECT id FROM active_contacts)`,
       cmd.id
     );
-  else if (cmd.kind === 'review')
-    mutation = sql(
-      `UPDATE matches SET status=? WHERE id=? AND id IN (SELECT id FROM founder_transactions WHERE introduction_id IS NULL)`,
-      cmd.status,
-      cmd.id
-    );
-  else if (cmd.kind === 'permission') {
-    const col = cmd.party === 'renter' ? 'renter_id' : 'landlord_id';
-    mutation = sql(
-      `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp,scope_id)
-    SELECT ${col},'introduction',?,'phase6-manual-confirmation-v1',unixepoch(),id FROM founder_transactions WHERE id=? AND status='confirmed'`,
-      Number(cmd.granted),
-      cmd.id
-    );
+  else if (cmd.kind === 'review') {
+    const review = crypto.randomUUID();
+    const results = await db.batch([
+      sql(
+        `INSERT INTO case_reviews SELECT ?,id,version,?,?,unixepoch(),?,? FROM case_state
+        WHERE id=? AND version=? AND review_id IS ? AND introduction_id IS NULL`,
+        review,
+        JSON.stringify(cmd.checks),
+        admin,
+        cmd.checks.timing === 'incompatible' && cmd.disposition !== 'declined'
+          ? 'deferred'
+          : (cmd.disposition ?? 'open'),
+        cmd.blocker ?? null,
+        cmd.id,
+        cmd.version,
+        cmd.previous
+      ),
+      sql(
+        'UPDATE matches SET status=? WHERE id=? AND EXISTS(SELECT 1 FROM case_reviews WHERE id=?)',
+        cmd.status,
+        cmd.id,
+        review
+      ),
+      audit('review_' + cmd.status, cmd.id),
+    ]);
+    return empty(results[0].meta.changes ? 204 : 409);
   } else if (cmd.kind === 'introduce') {
-    if (env.INTRODUCTIONS_ENABLED !== 'true') return empty(403);
     const results = await db.batch([
       sql('INSERT INTO introduction_gate VALUES(?)', cmd.id),
       sql(
-        `INSERT OR IGNORE INTO introductions SELECT ?,id,renter_event,landlord_event,unixepoch() FROM founder_transactions WHERE id=? AND status='confirmed' AND renter_event IN (SELECT id FROM consent_events WHERE granted=1) AND landlord_event IN (SELECT id FROM consent_events WHERE granted=1)`,
+        `INSERT OR IGNORE INTO introductions SELECT ?,id,renter_event,landlord_event,unixepoch() FROM case_state WHERE id=? AND review_id=? AND compatible=1 AND renter_permission=1 AND landlord_permission=1 AND introduction_id IS NULL`,
         crypto.randomUUID(),
-        cmd.id
+        cmd.id,
+        cmd.review
       ),
       sql('DELETE FROM introduction_gate WHERE match_id=?', cmd.id),
       audit('introduce_attempt', cmd.id),
@@ -211,11 +259,12 @@ export async function founder(env: FounderEnv, session: string, cmd: Command) {
     return empty(results[1].meta.changes ? 204 : 409);
   } else
     mutation = sql(
-      `INSERT INTO outcomes SELECT ?,introduction_id,?,?,unixepoch() FROM founder_transactions WHERE id=? AND introduction_id IS NOT NULL`,
+      `INSERT INTO outcomes SELECT ?,introduction_id,?,?,unixepoch() FROM founder_transactions WHERE id=? AND introduction_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM outcomes u WHERE u.introduction_id=founder_transactions.introduction_id AND u.outcome=?)`,
       crypto.randomUUID(),
       cmd.outcome,
       cmd.reason ?? null,
-      cmd.id
+      cmd.id,
+      cmd.outcome
     );
   const [done] = await db.batch([mutation, audit(cmd.kind, cmd.id)]);
   return empty(done.meta.changes ? 204 : 409);

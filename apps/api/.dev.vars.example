@@ -7,3 +7,5 @@ EMAIL_FROM=
 PILOT_POSTCODES=SW1A 1AA
 # Comma-separated synthetic founder addresses for local review
 ADMIN_EMAILS=
+# Optional staffed reply target shown on private help screens
+HELP_RESPONSE_TARGET=

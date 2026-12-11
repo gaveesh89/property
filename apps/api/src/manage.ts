@@ -1,6 +1,6 @@
 import { renter } from '@stay-own/shared/renter';
 import { terms } from '@stay-own/shared/landlord';
-import { type Change } from '@stay-own/shared/manage';
+import { type usage, type Change } from '@stay-own/shared/manage';
 import { hash, hex, renterWrites, type RenterEnv } from './renter.ts';
 const json = (data: unknown) =>
   Response.json(data, { headers: { 'Cache-Control': 'no-store' } });
@@ -15,7 +15,11 @@ type Profile = {
   scope: 'landlord' | 'renter';
   marketing: number;
 };
-export async function profile(db: D1Database, session: string) {
+export async function profile(
+  db: D1Database,
+  session: string,
+  responseTarget?: string
+) {
   const row = await db
     .prepare(profileQuery)
     .bind(await hash(session))
@@ -25,6 +29,38 @@ export async function profile(db: D1Database, session: string) {
     scope: row.scope,
     status: row.status,
     marketing: !!row.marketing,
+    source:
+      (await db
+        .prepare(
+          'SELECT source FROM registration_sources WHERE contact_id=? AND role=?'
+        )
+        .bind(row.id, row.scope)
+        .first<string>('source')) ?? 'unknown',
+    completed:
+      row.status === 'active'
+        ? (
+            await db
+              .prepare(
+                `SELECT t.introduction_id id,coalesce(t.property,'Previously reviewed dwelling') property,
+    EXISTS(SELECT 1 FROM completed_research cr WHERE cr.introduction_id=t.introduction_id AND cr.contact_id=?) participated
+    FROM case_state t WHERE ${row.scope === 'renter' ? 'renter_id' : 'landlord_id'}=? AND EXISTS(SELECT 1 FROM outcomes WHERE introduction_id=t.introduction_id AND outcome='completed')`
+              )
+              .bind(row.id, row.id)
+              .all()
+          ).results
+        : [],
+    responseTarget: responseTarget?.trim() || undefined,
+    pendingHelp:
+      row.status === 'active' && row.scope === 'landlord'
+        ? (
+            await db
+              .prepare(
+                "SELECT offer_id FROM follow_ups WHERE contact_id=? AND purpose='help_with_terms' AND completed_at IS NULL"
+              )
+              .bind(row.id)
+              .all<{ offer_id: string }>()
+          ).results.map((r) => r.offer_id)
+        : [],
   };
   if (row.scope !== 'renter' || row.status !== 'active') return json(data);
   const home = await db
@@ -70,7 +106,9 @@ export async function profile(db: D1Database, session: string) {
         ...(i.discussed_with_landlord
           ? { discussed: i.discussed_with_landlord }
           : {}),
-        ...(i.wants_options_first !== null ? {optionsFirst: !!i.wants_options_first} : {}),
+        ...(i.wants_options_first !== null
+          ? { optionsFirst: !!i.wants_options_first }
+          : {}),
       };
     if (i.route === 'rent_to_buy')
       prefs.rent_to_buy = {
@@ -95,6 +133,29 @@ export async function profile(db: D1Database, session: string) {
       postcode: home.postcode,
     };
   return json({ ...data, renter: renter.parse(prefs) });
+}
+export async function recordUsage(
+  db: D1Database,
+  session: string,
+  event: typeof usage._output
+) {
+  const owner = event.role === 'landlord';
+  const subject = owner ? 'o.property_id' : 'c.id';
+  const result = await db
+    .prepare(
+      `INSERT OR IGNORE INTO decision_usage SELECT DISTINCT c.id,${subject},${owner ? 'o.property_id' : 'NULL'},?
+    FROM active_contacts c JOIN landlord_sessions s ON s.contact_id=c.id
+    ${owner ? 'JOIN landlord_offers o ON o.contact_id=c.id' : 'JOIN renter_interests i ON i.contact_id=c.id'}
+    WHERE s.secret_hash=? AND s.expires_at>unixepoch() AND s.scope=? AND ${owner ? 'o.property_id=?' : "i.route='buy_current'"}`
+    )
+    .bind(
+      event.event,
+      await hash(session),
+      event.role,
+      ...(owner ? [event.property] : [])
+    )
+    .run();
+  return new Response(null, { status: result.success ? 204 : 409 });
 }
 const eligible = `p.occupancy='tenanted' AND (o.route='sell_to_tenant' OR (o.route='sell' AND json_extract(o.terms_json,'$.sitting')='yes') OR (o.route='later_purchase' AND json_extract(o.terms_json,'$.tenant')='current'))`;
 export async function invitation(db: D1Database, token: string) {
@@ -132,6 +193,76 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
   if (!row) return new Response(null, { status: 401 });
   if (row.status === 'withdrawn' && change.kind !== 'delete')
     return new Response(null, { status: 403 });
+  if (
+    change.kind === 'preview_permission' ||
+    change.kind === 'decide_permission'
+  ) {
+    const renterSide = row.scope === 'renter';
+    const member = renterSide ? 'renter_id' : 'landlord_id';
+    const filter = `FROM case_state t WHERE review_id=? AND compatible=1 AND introduction_id IS NULL
+      AND ${member}=? AND EXISTS(SELECT 1 FROM landlord_sessions WHERE secret_hash=? AND expires_at>unixepoch() AND scope=? AND contact_id=t.${member})
+      ${renterSide ? '' : 'AND renter_permission=1'}`;
+    const args = [change.review, row.id, secret, row.scope];
+    if (change.kind === 'preview_permission') {
+      const preview = await sql(
+        `SELECT review_id,property,route,terms,version,
+        ${renterSide ? "'the registered owner of this dwelling'" : 'renter'} recipient,
+        ${renterSide ? 'renter_permission' : 'landlord_permission'} granted ${filter}`,
+        ...args
+      ).first();
+      return preview ? json(preview) : new Response(null, { status: 404 });
+    }
+    const saved = await sql(
+      `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp,scope_id)
+      SELECT ${member},'introduction',?,'pilot-review/'||review_id,unixepoch(),id ${filter}`,
+      Number(change.granted),
+      ...args
+    ).run();
+    return new Response(null, { status: saved.meta.changes ? 204 : 409 });
+  }
+  if (change.kind === 'research') {
+    if (
+      change.figures &&
+      (row.scope === 'landlord') !== 'proceeds' in change.figures
+    )
+      return new Response(null, { status: 400 });
+    const member = row.scope === 'renter' ? 'renter_id' : 'landlord_id';
+    const eligible = `SELECT t.introduction_id FROM case_state t WHERE t.introduction_id=? AND t.${member}=? AND EXISTS(SELECT 1 FROM outcomes WHERE introduction_id=t.introduction_id AND outcome='completed')
+    AND EXISTS(SELECT 1 FROM landlord_sessions WHERE secret_hash=? AND contact_id=t.${member} AND expires_at>unixepoch())`;
+    const args = [change.introduction, row.id, secret];
+    const saved = change.figures
+      ? await sql(
+          `INSERT INTO completed_research SELECT id,?,?,?,unixepoch() FROM (SELECT introduction_id id FROM (${eligible})) WHERE true ON CONFLICT(introduction_id,contact_id) DO UPDATE SET figures=excluded.figures,agreed_at=excluded.agreed_at`,
+          row.id,
+          row.scope,
+          JSON.stringify(change.figures),
+          ...args
+        ).run()
+      : await sql(
+          `DELETE FROM completed_research WHERE contact_id=? AND introduction_id IN (${eligible})`,
+          row.id,
+          ...args
+        ).run();
+    return new Response(null, { status: saved.meta.changes ? 204 : 409 });
+  }
+  if (change.kind === 'source') {
+    await sql(
+      `INSERT INTO registration_sources SELECT c.id,s.scope,? FROM active_contacts c JOIN landlord_sessions s ON s.contact_id=c.id
+      WHERE s.secret_hash=? AND s.expires_at>unixepoch() ON CONFLICT(contact_id,role) DO UPDATE SET source=excluded.source`,
+      change.source,
+      secret
+    ).run();
+    return new Response(null, { status: 204 });
+  }
+  if (change.kind === 'cancel_terms_help') {
+    const res = await sql(
+      "DELETE FROM follow_ups WHERE contact_id=? AND offer_id=? AND purpose='help_with_terms' AND completed_at IS NULL AND EXISTS(SELECT 1 FROM landlord_sessions WHERE secret_hash=? AND scope='landlord' AND expires_at>unixepoch())",
+      row.id,
+      change.offerId,
+      secret
+    ).run();
+    return new Response(null, { status: res.meta.changes ? 204 : 409 });
+  }
   const guard = crypto.randomUUID();
   const batch = [
     sql(
@@ -299,6 +430,24 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
         row.id
       )
     );
+    if (change.kind === 'revoke')
+      batch.push(
+        sql(
+          `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp,scope_id)
+      SELECT DISTINCT e.contact_id,'introduction',0,'pilot-revocation',unixepoch(),t.id FROM case_state t JOIN consent_events e ON e.id IN (t.renter_event,t.landlord_event)
+      WHERE t.property_id=? AND t.landlord_id=? AND e.granted=1 AND t.introduction_id IS NULL`,
+          offer.property_id,
+          row.id
+        )
+      );
+    if (change.kind === 'revoke')
+      batch.push(
+        sql(
+          `UPDATE matches SET status='possible_match' WHERE id IN (SELECT id FROM case_state WHERE property_id=? AND landlord_id=? AND introduction_id IS NULL AND status='confirmed')`,
+          offer.property_id,
+          row.id
+        )
+      );
     if (change.kind === 'property') {
       const p = change.property,
         a = p.address,

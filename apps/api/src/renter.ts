@@ -10,6 +10,7 @@ export interface EmailSender {
 }
 export interface RenterEnv {
   DB: D1Database;
+  HELP_RESPONSE_TARGET?: string;
   EMAIL?: EmailSender;
   EMAIL_FROM?: string;
   WEB_ORIGIN?: string;

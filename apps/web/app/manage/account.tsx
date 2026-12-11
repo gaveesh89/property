@@ -4,7 +4,7 @@ import { PropertyJourney } from '../landlord/journey';
 import { useState } from 'react';
 import { choices, type Renter } from '@stay-own/shared/renter';
 import { type Offer } from '@stay-own/shared/landlord';
-import { type Change } from '@stay-own/shared/manage';
+import { source, type Change } from '@stay-own/shared/manage';
 import { Challenge } from '../renter/challenge';
 import { RouteActions } from '../renter/route-actions';
 import { route } from '@stay-own/shared/renter';
@@ -13,6 +13,10 @@ export interface ManagedProfile {
   scope: 'renter' | 'landlord';
   status: string;
   marketing: boolean;
+  source?: typeof source._output;
+  responseTarget?: string;
+  completed?: { id: string; property: string; participated: number }[];
+  pendingHelp?: string[];
   renter?: Renter;
 }
 export function Account({
@@ -28,6 +32,15 @@ export function Account({
   reload: () => Promise<void>;
   closed: (text: string) => void;
 }) {
+  const [code, setCode] = useState('');
+  const [preview, setPreview] = useState<{
+    review_id: string;
+    property: string;
+    recipient: string;
+    terms: string;
+    version: number;
+    granted: number;
+  }>();
   const [approach, setApproach] = useState(false),
     [permission, setPermission] = useState(false);
   const [edit, setEdit] = useState(false),
@@ -50,6 +63,15 @@ export function Account({
         body: JSON.stringify({ challenge, change: data }),
       });
       if (!res.ok) throw Error();
+      if (data.kind === 'preview_permission') {
+        setPreview(await res.json());
+        notify('');
+        return;
+      }
+      if (data.kind === 'decide_permission') {
+        setPreview(undefined);
+        setCode('');
+      }
       if (data.kind === 'withdraw' || data.kind === 'delete') {
         closed(
           data.kind === 'delete'
@@ -86,6 +108,11 @@ export function Account({
       }
       await reload();
     } catch {
+      if (
+        data.kind === 'preview_permission' ||
+        data.kind === 'decide_permission'
+      )
+        setPreview(undefined);
       notify(
         'We could not save the change. Please try again or request a fresh link.'
       );
@@ -139,6 +166,207 @@ export function Account({
     <section>
       {profile.status === 'active' ? (
         <>
+          {profile.completed?.map((item) => (
+            <details key={item.id}>
+              <summary>Optional pilot research for {item.property}</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  const pair = (key: string) => ({
+                    expected: Number(data.get(key + 'expected')),
+                    actual: Number(data.get(key + 'actual')),
+                  });
+                  void change({
+                    kind: 'research',
+                    introduction: item.id,
+                    figures:
+                      profile.scope === 'landlord'
+                        ? { proceeds: pair('proceeds'), months: pair('months') }
+                        : {
+                            upfront: pair('upfront'),
+                            monthly: pair('monthly'),
+                            months: pair('months'),
+                          },
+                  });
+                }}
+              >
+                <p>
+                  Use made-up figures only. The founder can compare these
+                  estimates with the simulated result.
+                </p>
+                {(profile.scope === 'landlord'
+                  ? ['proceeds', 'months']
+                  : ['upfront', 'monthly', 'months']
+                ).map((key) => (
+                  <fieldset key={key}>
+                    <legend>
+                      {
+                        {
+                          upfront: 'Upfront purchase costs (£)',
+                          monthly: 'Monthly ownership costs (£)',
+                          proceeds: 'Net landlord proceeds (£)',
+                          months: 'Time to completion (months)',
+                        }[key]
+                      }
+                    </legend>
+                    {['expected', 'actual'].map((label) => (
+                      <label className="entry" key={label}>
+                        {label}
+                        <input
+                          name={key + label}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="1000000000"
+                          required
+                        />
+                      </label>
+                    ))}
+                  </fieldset>
+                ))}
+                <label className="answer">
+                  <input type="checkbox" required />I agree to share these
+                  synthetic figures for this pilot comparison.
+                </label>
+                <button disabled={busy}>Save research comparison</button>
+              </form>
+              {!!item.participated && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'research',
+                      introduction: item.id,
+                      figures: null,
+                    })
+                  }
+                >
+                  Remove my research figures
+                </button>
+              )}
+            </details>
+          ))}
+          <details>
+            <summary>How did you find the pilot?</summary>
+            <label className="entry">
+              Registration source
+              <select
+                value={profile.source ?? 'unknown'}
+                disabled={busy}
+                onChange={(e) =>
+                  change({
+                    kind: 'source',
+                    source: source.parse(e.target.value),
+                  })
+                }
+              >
+                {source.options.map((v) => (
+                  <option key={v} value={v}>
+                    {v.replaceAll('_', ' ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </details>
+          {profile.responseTarget && (
+            <p>
+              Founder reply target for help requests: {profile.responseTarget}
+            </p>
+          )}
+          {active && profile.pendingHelp?.includes(active.id) && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                change({ kind: 'cancel_terms_help', offerId: active.id })
+              }
+            >
+              Cancel my request for help with these terms
+            </button>
+          )}
+          <details>
+            <summary>Review a private introduction request</summary>
+            <p>
+              Enter the review code supplied by the pilot founder for this
+              simulation.
+            </p>
+            <label className="entry">
+              Review code
+              <input
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.trim());
+                  setPreview(undefined);
+                }}
+              />
+            </label>
+            <button
+              disabled={busy || !code}
+              onClick={() =>
+                change({ kind: 'preview_permission', review: code })
+              }
+            >
+              Preview request
+            </button>
+            {preview && (
+              <section>
+                <h3>Permission to discuss a purchase</h3>
+                <p>
+                  {preview.property} · Proposal version {preview.version}
+                </p>
+                <dl>
+                  {Object.entries(JSON.parse(preview.terms)).map(
+                    ([key, value]) => (
+                      <div key={key}>
+                        <dt>{key}</dt>
+                        <dd>
+                          {typeof value === 'object'
+                            ? Object.entries(value as Record<string, unknown>)
+                                .map(([k, v]) => k + ' ' + String(v))
+                                .join(', ')
+                            : String(value)}
+                        </dd>
+                      </div>
+                    )
+                  )}
+                </dl>
+                <p>
+                  Accepting permits the founder to share your first name and
+                  verified email with {preview.recipient} to discuss this
+                  proposal. The pilot simulates the introduction. No email is
+                  sent.
+                </p>
+                <p>
+                  Your current permission is{' '}
+                  {preview.granted ? 'granted' : 'not granted'}.
+                </p>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'decide_permission',
+                      review: preview.review_id,
+                      granted: true,
+                    })
+                  }
+                >
+                  Allow this disclosure
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      kind: 'decide_permission',
+                      review: preview.review_id,
+                      granted: false,
+                    })
+                  }
+                >
+                  Decline or withdraw permission
+                </button>
+              </section>
+            )}
+          </details>
           {r && (
             <>
               <h2>Your renter preferences</h2>
@@ -147,6 +375,7 @@ export function Account({
                 View or edit your answers
               </button>
               <RouteActions
+                managed
                 key={r.firstChoice}
                 first={r.firstChoice}
                 routes={route.options.filter((route) => r[route])}

@@ -14,8 +14,8 @@ import {
   type RenterEnv,
 } from './renter';
 
-import { profile, manage, invitation } from './manage';
-import { change, scope } from '@stay-own/shared/manage';
+import { profile, manage, invitation,recordUsage } from './manage';
+import { change, scope,usage } from '@stay-own/shared/manage';
 import {
   login,
   confirmFounder,
@@ -78,7 +78,7 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
   if (
     !(
       Object.hasOwn(schemas, url.pathname) ||
-      ['/v1/offers', '/v1/profile', '/v1/invite', '/v1/founder'].includes(
+      ['/v1/offers', '/v1/profile','/v1/usage', '/v1/invite', '/v1/founder'].includes(
         url.pathname
       )
     ) ||
@@ -119,9 +119,13 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       return proof.safeParse(input.proof).success
         ? await invitation(env.DB, input.proof)
         : empty(404);
+    if (url.pathname === '/v1/usage') {
+      const parsed=usage.safeParse(input.event);
+      return parsed.success && proof.safeParse(input.session).success ? await recordUsage(env.DB,input.session,parsed.data) : empty(400);
+    }
     if (url.pathname === '/v1/profile')
       return proof.safeParse(input.session).success
-        ? await profile(env.DB, input.session)
+        ? await profile(env.DB, input.session,env.HELP_RESPONSE_TARGET)
         : empty(401);
     if (url.pathname === '/v1/offers') {
       const session = proof.safeParse(input.session);
