@@ -162,6 +162,10 @@ export function TermsForm({
             },
             setStance
           )}
+          {stance === 'intended_price' && <>
+            <label className="entry">Indicative full sale price (£, optional)<input name="indicativePrice" type="number" min="0.01" step="0.01" defaultValue={String(old.indicativePrice??'')}/></label>
+            {select('window','When would you consider selling?',timings)}
+          </>}
           {stance === 'offer' && (
             <>
               {select('unit', 'How would you express the concession?', {

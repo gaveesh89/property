@@ -21,6 +21,8 @@ function Details({ t }: { t: Terms }) {
           {c.stance === 'open_to_discuss'
             ? 'Open to discussing a concession.'
             : 'Would seek the intended price.'}
+          {c.stance==='intended_price' && c.indicativePrice!==undefined && <> Indicative price: £{c.indicativePrice.toLocaleString('en-GB')}.</>}
+          {c.stance==='intended_price' && c.window && <> Sale window: {timings[c.window]}.</>}
         </p>
       );
     return (

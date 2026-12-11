@@ -328,13 +328,12 @@ export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
           {onDraft && (
             <>
               {draftRoutes.includes('sell_to_tenant') &&
-                tenanted &&
-                a.concession > 0 && (
+                tenanted && (
                   <button
                     onClick={() =>
                       onDraft({
                         route: 'sell_to_tenant',
-                        values: {
+                        values: a.concession === 0 ? {stance:'intended_price',indicativePrice:a.value} : {
                           stance: 'offer',
                           unit: 'percentage',
                           value: a.concession,
