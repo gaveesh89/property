@@ -36,15 +36,17 @@ const mortgage: Field[] = [
 const sale: Field[] = [
   ['tenantMonths', 'Months to tenant sale', 0, 120, true],
   ['tenantFees', 'Tenant-sale costs (£)'],
+  ['tenantCarrying', 'Extra monthly costs until the tenant sale (£)'],
+  ['marketCarrying', 'Extra monthly costs until the open-market sale (£)'],
   ['marketMonths', 'Months to open-market sale', 0, 120, true],
   ['marketFees', 'Open-market selling costs (£)'],
   ['marketVoids', 'Rent lost while marketing (%)', 0, 100],
   ['earlyCharge', 'Early repayment charge on either sale (£)'],
 ];
 const returns: Field[] = [
-  ['yieldRate', 'Initial annual investment return (%)', -100, 100],
+  ['yieldRate', 'Initial annual investment return (%)', 0, 100],
   ['yieldYears', 'Initial rate term (years)', 1, 10, true],
-  ['renewalRate', 'Annual return after that term (%)', -100, 100],
+  ['renewalRate', 'Annual return after that term (%)', 0, 100],
 ];
 const taxes: Field[] = [
   ['rentalTax', 'Annual estimated tax on letting (£)'],
@@ -95,7 +97,7 @@ export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
   const a: Assumptions = { ...example, repayment };
   const errors: string[] = [];
   const visible = (k: NumericKey) =>
-    (tenanted || !['concession', 'tenantFees', 'tenantMonths'].includes(k)) &&
+    (tenanted || !['concession', 'tenantFees', 'tenantMonths', 'tenantCarrying'].includes(k)) &&
     (repayment || k !== 'mortgageYears');
   for (const [k, label, min = 0, max = 1e10, integer] of fields) {
     if (!visible(k)) continue;

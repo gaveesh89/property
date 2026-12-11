@@ -16,6 +16,7 @@ test('tenant and open market fixtures cover costs, timing, unknown tax and short
   assert.equal(trial({ tenantFees: 10000 }).proceeds, 240000);
   assert.equal(trial({ tenantFees: 10000 }).interest, 12000);
   assert.equal(trial({ tenantMonths: 6 }).interest, 6250);
+  assert.equal(trial({ tenantMonths: 6, tenantCarrying: 100 }).income, trial({ tenantMonths: 6 }).income - 600);
   assert.equal(trial({ tenantMonths: 6 }).income, 6250 + keep(a, 6).income);
   assert.equal(trial({ debt: 460000, tenantFees: 10000 }).shortfall, 20000);
   assert.equal(trial({ debt: 460000, tenantFees: 10000 }).interest, 0);

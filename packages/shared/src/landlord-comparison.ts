@@ -14,6 +14,8 @@ export const defaults = {
   tenantMonths: 0,
   marketMonths: 0,
   tenantFees: 0,
+  tenantCarrying: 0,
+  marketCarrying: 0,
   marketFees: 0,
   exitFees: 0,
   earlyCharge: 0,
@@ -36,7 +38,7 @@ export const example: Assumptions = {
   investmentTax: null,
 };
 
-function letting(a: Assumptions, months: number, voidPercent: number) {
+function letting(a: Assumptions, months: number, voidPercent: number, extraMonthlyCost = 0) {
   const rate = a.mortgageRate / 1200;
   const term = a.mortgageYears * 12;
   const payment = rate
@@ -51,7 +53,7 @@ function letting(a: Assumptions, months: number, voidPercent: number) {
       : 0;
     cash +=
       a.rent * (1 - voidPercent / 100) -
-      a.expenses -
+      a.expenses - extraMonthlyCost -
       interest -
       principal -
       (a.rentalTax ?? 0) / 12;
@@ -80,7 +82,8 @@ export function sell(
   const tenant = route === 'tenant';
   const completion = tenant ? a.tenantMonths : a.marketMonths;
   const voids = tenant ? a.voids : a.marketVoids;
-  const atSale = letting(a, completion, voids);
+  const extraCosts = tenant ? a.tenantCarrying : a.marketCarrying;
+  const atSale = letting(a, completion, voids, extraCosts);
   const proceeds =
     achievedPrice -
     atSale.debt -
@@ -96,7 +99,7 @@ export function sell(
     100;
   const netInterest =
     interest - (Math.max(0, interest) * (a.investmentTax ?? 0)) / 100;
-  const held = letting(a, Math.min(completion, months), voids);
+  const held = letting(a, Math.min(completion, months), voids, extraCosts);
   const wealth =
     months < completion
       ? held.cash +
