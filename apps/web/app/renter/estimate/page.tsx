@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { recordUsage } from '../../../lib/decision-usage';
+import { useEffect, useState, useRef } from 'react';
+import { offerHandoff } from '../../../lib/comparison-session';
 import { estimate } from './model';
 
 const pounds = new Intl.NumberFormat('en-GB', {
@@ -24,19 +24,36 @@ const defaults = {
   growth: '3.5',
 };
 const reductions = [0, 5, 10];
-function measure(
-  event: 'estimate' | 'finish_private' | 'revisit' | 'ask_help' | 'share'
-) {
-  if (location.hash === '#managed') recordUsage({ role: 'renter', event });
-}
-
 export default function Estimate() {
   const [raw, setRaw] = useState(defaults);
   const [percentage, setPercentage] = useState(false);
   const [finished, setFinished] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const session = useRef('');
+  const sent = useRef(new Set<string>());
+  const [selected, select] = useState<number | null>(null);
+  function measure(
+    event: 'starts' | 'completed' | 'full' | 'lower5' | 'lower10'
+  ) {
+    if (sent.current.has(event)) return;
+    if (!session.current) session.current = crypto.randomUUID();
+    sent.current.add(event);
+    void fetch('/api/comparison', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      referrerPolicy: 'same-origin',
+      keepalive: true,
+      body: JSON.stringify({ session: session.current, event }),
+    }).catch(() => {});
+  }
+  function handoff() {
+    offerHandoff(sent.current.has('completed') ? session.current : undefined);
+  }
   useEffect(() => {
-    measure('estimate');
+    if (!finished) measure('starts');
+  }, [finished]);
+  useEffect(() => {
     function resetOnReturn(event: PageTransitionEvent) {
       if (event.persisted) location.reload();
     }
@@ -44,24 +61,26 @@ export default function Estimate() {
     return () => window.removeEventListener('pageshow', resetOnReturn);
   }, []);
   function finish() {
-    measure('finish_private');
+    session.current = '';
+    sent.current.clear();
+    select(null);
+    offerHandoff();
     setRaw(defaults);
     setPercentage(false);
     setSharing(false);
     setFinished(true);
     window.scrollTo(0, 0);
   }
-  if (finished)
-    return (
-      <article className="article journey">
-        <h1>Your estimate is closed</h1>
-        <p>Your figures have been cleared. Nobody has been contacted.</p>
-        <button onClick={() => setFinished(false)}>
-          Start a fresh estimate
-        </button>{' '}
-        <Link href="/renter">See all routes</Link>
-      </article>
-    );
+  const closed = finished ? (
+    <article className="article journey">
+      <h1>Your estimate is closed</h1>
+      <p>Your figures have been cleared. Nobody has been contacted.</p>
+      <button onClick={() => setFinished(false)}>
+        Start a fresh estimate
+      </button>{' '}
+      <Link href="/renter">See all routes</Link>
+    </article>
+  ) : null;
   const errors: string[] = [];
   function field(
     key: keyof typeof defaults,
@@ -168,6 +187,17 @@ export default function Estimate() {
     ? []
     : reductions.map((d) => estimate(input, d));
   const fullPrice = scenarios[0];
+  const personalised =
+    !finished &&
+    !!fullPrice &&
+    (percentage ||
+      Object.entries(defaults).some(
+        ([key, value]) => raw[key as keyof typeof defaults] !== value
+      ));
+  useEffect(() => {
+    if (personalised) measure('completed');
+  }, [personalised]);
+  if (closed) return closed;
   type Result = NonNullable<ReturnType<typeof estimate>>;
   function row(label: string, read: (r: Result) => number, emphasis = false) {
     return (
@@ -246,6 +276,29 @@ export default function Estimate() {
             <p role="status">
               The cash deposit exceeds a lower price. Reduce it to see that
               scenario.
+            </p>
+          )}
+          <div className="scenario-pick" aria-label="Highlight a price">
+            {['Full price', '5% lower', '10% lower'].map((label, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={selected === i}
+                disabled={!scenarios[i]}
+                onClick={() => {
+                  select(i);
+                  measure(i === 0 ? 'full' : i === 1 ? 'lower5' : 'lower10');
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {selected !== null && scenarios[selected] && (
+            <p role="status">
+              At {money(scenarios[selected].price)} ·{' '}
+              {money(scenarios[selected].upfront)} upfront ·{' '}
+              {money(scenarios[selected].monthly)} a month
             </p>
           )}
           <table aria-label="Upfront and monthly comparison">
@@ -344,6 +397,7 @@ export default function Estimate() {
       </p>
       <Link
         className="renter-choice"
+        onClick={handoff}
         href="/renter?route=buy_current&from=comparison"
       >
         <strong>Register my interest in buying this home</strong>
@@ -354,7 +408,6 @@ export default function Estimate() {
         <button
           type="button"
           onClick={() => {
-            measure('share');
             setSharing(true);
           }}
         >
@@ -368,24 +421,23 @@ export default function Estimate() {
         </p>
       )}
       <p>
-        <Link href="/renter?route=buy_current&from=comparison&next=checks">
+        <Link
+          onClick={handoff}
+          href="/renter?route=buy_current&from=comparison&next=checks"
+        >
           Keep me informed about this home
         </Link>{' '}
         ·{' '}
-        <Link href="/renter?route=buy_current&from=comparison&next=help">
+        <Link
+          onClick={handoff}
+          href="/renter?route=buy_current&from=comparison&next=help"
+        >
           Get help
         </Link>
       </p>
       <p>
-        Already registered?{' '}
-        <Link onClick={() => measure('revisit')} href="/manage">
-          Manage my private check
-        </Link>{' '}
-        or{' '}
-        <Link href="/manage#renter-help" onClick={() => measure('ask_help')}>
-          ask for help
-        </Link>
-        .
+        Already registered? <Link href="/manage">Manage my private check</Link>{' '}
+        or <Link href="/manage#renter-help">ask for help</Link>.
       </p>
     </article>
   );

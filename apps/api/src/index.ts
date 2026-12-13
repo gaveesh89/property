@@ -5,7 +5,8 @@ import {
   validSignature,
 } from '@stay-own/shared';
 
-import { renter, proof } from '@stay-own/shared/renter';
+import {comparison} from './comparison';
+import { renter, proof,handoff } from '@stay-own/shared/renter';
 import {
   register,
   verify,
@@ -29,7 +30,7 @@ import { ownOffers, saveTerms, verifyLandlord } from './landlord';
 const schemas = {
   '/v1/founder_login': signedForm.extend({ email }),
   '/v1/founder_confirm': signedForm.extend({ proof }),
-  '/v1/renter': signedForm.extend({ renter }),
+  '/v1/renter': signedForm.extend({ renter,handoff }),
   '/v1/verify': signedForm.extend({ proof }),
   '/v1/landlord': signedForm.extend({ landlord }),
   '/v1/access': signedForm.extend({ email, scope: scope.optional() }),
@@ -78,7 +79,7 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
   if (
     !(
       Object.hasOwn(schemas, url.pathname) ||
-      ['/v1/offers', '/v1/profile','/v1/usage', '/v1/invite', '/v1/founder'].includes(
+      ['/v1/comparison','/v1/offers', '/v1/profile','/v1/usage', '/v1/invite', '/v1/founder'].includes(
         url.pathname
       )
     ) ||
@@ -109,6 +110,7 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       .bind(signature, Number(timestamp) + 301)
       .run();
     if (!receipt.meta.changes) return empty(403);
+    if(url.pathname==='/v1/comparison')return comparison(env.DB,input.event);
     if (url.pathname === '/v1/founder') {
       const parsed = command.safeParse(input.command);
       return parsed.success && proof.safeParse(input.session).success
@@ -177,7 +179,7 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
     if (url.pathname === '/v1/founder_confirm' && action === 'founder_confirm')
       return await confirmFounder(env, proof.parse(input.proof));
     if (url.pathname === '/v1/renter' && action === 'renter')
-      return await register(env, renter.parse(input.renter));
+      return await register(env, renter.parse(input.renter),env.EMAIL,handoff.parse(input.handoff));
     if (url.pathname === '/v1/landlord' && action === 'landlord')
       return await stageRegistration(
         env,
@@ -219,6 +221,9 @@ export default {
     const now = Math.floor(Date.now() / 1000);
     await refreshMatches(env.DB);
     await env.DB.batch([
+      env.DB.prepare('DELETE FROM comparison_sessions WHERE expires<=unixepoch()'),
+      env.DB.prepare('DELETE FROM comparison_pending WHERE expires<=unixepoch() OR NOT EXISTS(SELECT 1 FROM pending_renters WHERE token_hash=proof_hash)'),
+      env.DB.prepare('DELETE FROM comparison_conversions WHERE expires<=unixepoch()'),
       env.DB.prepare('DELETE FROM founder_links WHERE expires_at<=?').bind(now),
       env.DB.prepare('DELETE FROM founder_sessions WHERE expires_at<=?').bind(
         now

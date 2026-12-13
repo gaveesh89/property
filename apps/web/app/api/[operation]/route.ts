@@ -4,7 +4,7 @@ import {
   accessRequest,
   termsRequest,
 } from '@stay-own/shared/landlord';
-import { proof } from '@stay-own/shared/renter';
+import { proof,comparisonEvent } from '@stay-own/shared/renter';
 import { isIP } from 'node:net';
 import { sign } from '@stay-own/shared';
 import { registerRequest, verifyRequest } from '@stay-own/shared/renter';
@@ -62,7 +62,7 @@ export async function POST(
 ) {
   const { operation } = await context.params;
   if (
-    (!Object.hasOwn(requests, operation) && operation !== 'founder' && operation!=='usage') ||
+    (!Object.hasOwn(requests, operation) && operation !== 'founder' && operation!=='usage' && operation!=='comparison') ||
     process.env.RENTER_PREVIEW !== 'true'
   )
     return new Response(null, { status: 404 });
@@ -93,6 +93,12 @@ export async function POST(
       raw += decoder.decode(value, { stream: true });
     }
     const data = JSON.parse(raw + decoder.decode());
+    if(operation==='comparison'){
+     const event=comparisonEvent.safeParse(data);
+     if(!event.success)return new Response(null,{status:400});
+     const res=await signedPost('/v1/comparison',JSON.stringify({event:event.data,nonce:crypto.randomUUID()}));
+     return new Response(null,{status:res.status});
+    }
     if (operation==='usage') {
       const session=(await cookies()).get(sessionName)?.value;
       const event=usage.safeParse(data);

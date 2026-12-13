@@ -8,6 +8,7 @@ import { Challenge } from '../renter/challenge';
 import type { Route } from '@stay-own/shared/renter';
 import { Dashboard } from './dashboard';
 import type { PurchaseProfile } from './purchase';
+import type { Notice } from './opportunity';
 export interface ManagedProfile extends PurchaseProfile {
   scope: 'renter' | 'landlord';
   status: string;
@@ -21,6 +22,7 @@ export interface ManagedProfile extends PurchaseProfile {
   interestIds?: Partial<Record<Route, string>>;
   tasks?: string[];
   approach?: boolean;
+  notices?: Notice[];
   approved?: { review_id: string; version: number }[];
 }
 export function Account({
@@ -76,7 +78,10 @@ export function Account({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ challenge, change: data }),
       });
-      if (!res.ok) throw Error();
+      if (!res.ok) {
+        if (res.status === 409 || res.status === 404) await reload();
+        throw Error();
+      }
       if (data.kind === 'preview_permission') {
         setPreview(await res.json());
         notify('');
@@ -101,35 +106,43 @@ export function Account({
       } else {
         setLink('');
         notify(
-          data.kind === 'withdraw_interest'
-            ? 'This interest was withdrawn. Your other interests are unchanged.'
-            : data.kind === 'change_home'
-              ? 'Postcode saved. Checks are off until you confirm your home again.'
-              : data.kind === 'save_search'
-                ? 'Your search preferences are saved.'
-                : data.kind === 'move_date'
-                  ? 'Move-in date updated. Your confirmation deadline is unchanged.'
-                  : data.kind === 'activate_checks'
-                    ? 'Free checks are active. Only authorised opportunities can trigger a simulated alert. Your landlord hasn’t been contacted.'
-                    : data.kind === 'renew_checks'
-                      ? 'Your occupancy and interest are confirmed for another 12 months.'
-                      : data.kind === 'purchase_timing'
-                        ? 'Timing saved. Confirm separately below if you want to renew checks.'
-                        : data.kind === 'purchase_answers'
-                          ? 'Your private answers have been saved.'
-                          : data.kind === 'cancel_check'
-                            ? 'Your private address check has been cancelled. Your route preferences are saved.'
-                            : data.kind === 'decision_task'
-                              ? data.requested
-                                ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
-                                : 'Your request is cancelled.'
-                              : data.kind === 'revoke'
-                                ? 'Links for this property have been revoked.'
-                                : data.kind === 'approach'
-                                  ? data.granted
-                                    ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
-                                    : 'Your permission to approach your landlord has been withdrawn.'
-                                  : 'Your preference has been saved.'
+          data.kind === 'notice_response'
+            ? data.response === 'question'
+              ? 'The team can follow up with you privately.'
+              : data.response === 'discuss'
+                ? 'Interest recorded. Review your disclosure separately.'
+                : 'Opportunity closed. Your other preferences are unchanged.'
+            : data.kind === 'open_notice'
+              ? 'Proposal opened below. Your checks were not renewed.'
+              : data.kind === 'withdraw_interest'
+                ? 'This interest was withdrawn. Your other interests are unchanged.'
+                : data.kind === 'change_home'
+                  ? 'Postcode saved. Checks are off until you confirm your home again.'
+                  : data.kind === 'save_search'
+                    ? 'Your search preferences are saved.'
+                    : data.kind === 'move_date'
+                      ? 'Move-in date updated. Your confirmation deadline is unchanged.'
+                      : data.kind === 'activate_checks'
+                        ? 'Free checks are active. Only authorised opportunities can trigger a simulated alert. Your landlord hasn’t been contacted.'
+                        : data.kind === 'renew_checks'
+                          ? 'Your occupancy and interest are confirmed for another 12 months.'
+                          : data.kind === 'purchase_timing'
+                            ? 'Timing saved. Confirm separately below if you want to renew checks.'
+                            : data.kind === 'purchase_answers'
+                              ? 'Your private answers have been saved.'
+                              : data.kind === 'cancel_check'
+                                ? 'Your private address check has been cancelled. Your route preferences are saved.'
+                                : data.kind === 'decision_task'
+                                  ? data.requested
+                                    ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
+                                    : 'Your request is cancelled.'
+                                  : data.kind === 'revoke'
+                                    ? 'Links for this property have been revoked.'
+                                    : data.kind === 'approach'
+                                      ? data.granted
+                                        ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
+                                        : 'Your permission to approach your landlord has been withdrawn.'
+                                      : 'Your preference has been saved.'
         );
       }
       setPreview(undefined);

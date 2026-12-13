@@ -165,3 +165,9 @@ nav a { color: var(--soft); }
 .requirement dt { font:600 1rem/1.5 var(--body),sans-serif; }
 .requirement dd { margin:0; }
 .search .window-note { background:var(--blue-soft); border-radius:14px; padding:1rem; margin:1rem 0; }
+.pilot-measures { padding:1.2rem; background:var(--blue-soft); border-radius:16px; margin:1.5rem 0; }
+.pilot-measures :is(h2,h3) { line-height:1.15; margin-block:.6rem; }
+.scenario-pick { display:flex; gap:.45rem; flex-wrap:wrap; margin-block:1rem; }
+.article .scenario-pick button { padding:.4rem .65rem; font-size:.9rem; }
+.article .scenario-pick button[aria-pressed=true] { background:var(--blue); color:var(--on-blue); }
+#proposal button { margin-right:.5rem; }

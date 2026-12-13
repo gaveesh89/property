@@ -112,6 +112,7 @@ export const change = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('approach'), granted: z.boolean() }),
   z.strictObject({
     kind: z.literal('add_purchase'),
+    handoff: z.uuid().optional(),
     postcode: address.shape.postcode,
     timing: purchaseTiming,
     entry: z.enum(['direct', 'comparison']),
@@ -140,6 +141,17 @@ export const change = z.discriminatedUnion('kind', [
     permission: z.literal(true),
   }),
   z.strictObject({ kind: z.literal('cancel_check') }),
+  z.strictObject({
+    kind: z.literal('open_notice'),
+    review: z.uuid(),
+    resident: z.literal(true),
+    interested: z.literal(true),
+  }),
+  z.strictObject({
+    kind: z.literal('notice_response'),
+    review: z.uuid(),
+    response: z.enum(['discuss', 'timing', 'decline', 'question']),
+  }),
   z.strictObject({ kind: z.literal('preview_permission'), review: z.uuid() }),
   z.strictObject({
     kind: z.literal('decide_permission'),
