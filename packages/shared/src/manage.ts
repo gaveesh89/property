@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   address,
+  route,
   renter,
   purchaseTiming,
   purchaseConditions,
@@ -78,6 +79,29 @@ export const moveDate = z.union([
     .refine((v) => v <= new Date().toISOString().slice(0, 7)),
 ]);
 export const change = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('withdraw_interest'),
+    route,
+    id: z.string().min(1).max(100),
+  }),
+  z.strictObject({
+    kind: z.literal('save_search'),
+    id: z.string().min(1).max(100).optional(),
+    search: z.union([
+      z.strictObject({ new_build: renter.shape.new_build.unwrap() }),
+      z.strictObject({ rent_to_buy: renter.shape.rent_to_buy.unwrap() }),
+    ]),
+  }),
+  z.strictObject({
+    kind: z.literal('change_home'),
+    id: z.string().min(1).max(100),
+    postcode: address.shape.postcode,
+  }),
+  z.strictObject({
+    kind: z.literal('move_date'),
+    revision: z.number().int().positive(),
+    movedIn: moveDate.optional(),
+  }),
   z.strictObject({
     kind: z.literal('property'),
     offerId: z.uuid(),

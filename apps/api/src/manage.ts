@@ -81,6 +81,7 @@ export async function profile(
     )
     .bind(row.id)
     .all<{
+      id: string;
       route: string;
       timing: string;
       areas: string;
@@ -90,6 +91,27 @@ export async function profile(
       discussed_with_landlord: string;
       wants_options_first: number | null;
     }>();
+  if (!interests.results.length)
+    return json({ ...data, firstName: row.firstName, interestIds: {} });
+  const services = await db
+    .prepare(
+      `SELECT purpose FROM follow_ups WHERE contact_id=? AND completed_at IS NULL AND purpose IN ('renter_decision_help','renter_reminder','approach_landlord')`
+    )
+    .bind(row.id)
+    .all<{ purpose: string }>();
+  const approach = await db
+    .prepare(
+      "SELECT granted FROM consent_events WHERE contact_id=? AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1"
+    )
+    .bind(row.id)
+    .first<number>('granted');
+  // Only return reviews already authorised by this renter. A possible match stays private.
+  const approved = await db
+    .prepare(
+      'SELECT review_id,version FROM case_state WHERE renter_id=? AND compatible=1 AND renter_permission=1 AND introduction_id IS NULL'
+    )
+    .bind(row.id)
+    .all();
   const prefs: Record<string, unknown> = {
     firstName: row.firstName,
     email: row.email,
@@ -147,6 +169,12 @@ export async function profile(
     .first<{ conditions: string; support: string }>();
   return json({
     ...data,
+    interestIds: Object.fromEntries(
+      interests.results.map((i) => [i.route, i.id])
+    ),
+    tasks: services.results.map((t) => t.purpose),
+    approach: !!approach,
+    approved: approved.results,
     renter: renter.parse(prefs),
     checks,
     conditions: JSON.parse(answers?.conditions ?? '[]'),
@@ -294,14 +322,176 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     sql('DELETE FROM manage_guards WHERE key=?', guard),
   ];
   let link: string | undefined;
+  if (change.kind === 'move_date') {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    batch.push(
+      sql(
+        "UPDATE occupancy SET moved_in=? WHERE property_id IN (SELECT property_id FROM check_status WHERE contact_id=? AND revision=? AND state<>'stopped')",
+        change.movedIn ?? null,
+        row.id,
+        change.revision
+      )
+    );
+    const saved = await db.batch(batch);
+    return new Response(null, {
+      status: saved.at(-1)?.meta.changes ? 204 : 409,
+    });
+  }
+  if (
+    change.kind === 'withdraw_interest' ||
+    change.kind === 'save_search' ||
+    change.kind === 'change_home'
+  ) {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    const search = change.kind === 'save_search' ? change.search : null;
+    const rent = search && 'rent_to_buy' in search ? search.rent_to_buy : null;
+    const build = search && 'new_build' in search ? search.new_build : null;
+    const route =
+      change.kind === 'withdraw_interest'
+        ? change.route
+        : change.kind === 'change_home'
+          ? 'buy_current'
+          : rent
+            ? 'rent_to_buy'
+            : 'new_build';
+    const previous = await sql(
+      'SELECT id,current_or_other FROM renter_interests WHERE contact_id=? AND route=?',
+      row.id,
+      route
+    ).first<{ id: string; current_or_other: string | null }>();
+    if (previous?.id !== change.id) return new Response(null, { status: 409 });
+    const lock = crypto.randomUUID();
+    batch.push(
+      sql(
+        'INSERT INTO manage_guards VALUES((SELECT ? WHERE (SELECT id FROM renter_interests WHERE contact_id=? AND route=?) IS ?))',
+        lock,
+        row.id,
+        route,
+        change.id ?? null
+      ),
+      sql('DELETE FROM manage_guards WHERE key=?', lock)
+    );
+    if (change.kind === 'withdraw_interest') {
+      batch.push(
+        sql(
+          "INSERT OR IGNORE INTO registration_sources VALUES(?,'renter','unknown')",
+          row.id
+        ),
+        sql(
+          'DELETE FROM renter_interests WHERE contact_id=? AND id=?',
+          row.id,
+          change.id
+        ),
+        sql(
+          'UPDATE renter_interests SET is_first_choice=1 WHERE id=(SELECT id FROM renter_interests WHERE contact_id=? ORDER BY rowid LIMIT 1) AND NOT EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=? AND is_first_choice=1)',
+          row.id,
+          row.id
+        )
+      );
+    } else if (change.kind === 'change_home') {
+      batch.push(
+        sql(
+          'UPDATE renter_interests SET id=? WHERE contact_id=? AND id=?',
+          crypto.randomUUID(),
+          row.id,
+          change.id
+        )
+      );
+    } else {
+      const values = [
+        crypto.randomUUID(),
+        rent?.location ?? null,
+        rent?.move ?? null,
+        rent?.areas || build?.areas
+          ? JSON.stringify([rent?.areas ?? build?.areas])
+          : null,
+        build?.budget ?? null,
+        (rent ?? build)!.timing,
+      ];
+      batch.push(
+        change.id
+          ? sql(
+              'UPDATE renter_interests SET id=?,current_or_other=?,would_move=?,areas=?,budget_band=?,timing=? WHERE contact_id=? AND id=?',
+              ...values,
+              row.id,
+              change.id
+            )
+          : sql(
+              'INSERT INTO renter_interests(id,current_or_other,would_move,areas,budget_band,timing,contact_id,route,is_first_choice) VALUES(?,?,?,?,?,?,?,?,NOT EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=?))',
+              ...values,
+              row.id,
+              route,
+              row.id
+            )
+      );
+    }
+    const losingHome =
+      route === 'buy_current' ||
+      (route === 'rent_to_buy' &&
+        ['current', 'either'].includes(previous?.current_or_other ?? '') &&
+        (!rent || rent.location === 'another'));
+    if (route === 'buy_current') {
+      batch.push(
+        sql(
+          "DELETE FROM follow_ups WHERE contact_id=? AND completed_at IS NULL AND purpose IN ('renter_decision_help','renter_reminder','approach_landlord')",
+          row.id
+        ),
+        sql(
+          `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp)
+       SELECT ?,'approach_landlord',0,'renter-home-stop-v1',unixepoch() WHERE (SELECT granted FROM consent_events WHERE contact_id=? AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1)=1`,
+          row.id,
+          row.id
+        )
+      );
+    }
+    if (losingHome) {
+      batch.push(
+        sql(
+          "INSERT INTO opportunity_events(contact_id,property_id,decision) SELECT contact_id,property_id,'stop' FROM check_status WHERE contact_id=? AND state<>'stopped'",
+          row.id
+        ),
+        sql(
+          'UPDATE renter_homes SET check_requested=0 WHERE contact_id=?',
+          row.id
+        ),
+        sql(
+          'DELETE FROM matches WHERE renter_id=? AND id NOT IN (SELECT match_id FROM introductions)',
+          row.id
+        ),
+        sql(
+          "DELETE FROM renter_homes WHERE contact_id=? AND NOT EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=? AND (route='buy_current' OR current_or_other IN ('current','either')))",
+          row.id,
+          row.id
+        )
+      );
+    }
+    if (change.kind === 'change_home')
+      batch.push(
+        sql('DELETE FROM renter_homes WHERE contact_id=?', row.id),
+        sql(
+          'INSERT INTO renter_homes(contact_id,postcode) VALUES(?,?)',
+          row.id,
+          change.postcode
+        )
+      );
+    try {
+      await db.batch(batch);
+    } catch (error) {
+      if (String(error).includes('manage_guards'))
+        return new Response(null, { status: 409 });
+      throw error;
+    }
+    return new Response(null, { status: 204 });
+  }
   if (change.kind === 'add_purchase') {
     if (row.scope !== 'renter') return new Response(null, { status: 403 });
     const interestId = crypto.randomUUID();
     batch.push(
       sql(
         `INSERT OR IGNORE INTO renter_interests(id,contact_id,route,is_first_choice,timing)
-      SELECT ?,?,'buy_current',0,? WHERE NOT EXISTS(SELECT 1 FROM renter_homes WHERE contact_id=? AND postcode<>?)`,
+      SELECT ?,?,'buy_current',NOT EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=?),? WHERE NOT EXISTS(SELECT 1 FROM renter_homes WHERE contact_id=? AND postcode<>?)`,
         interestId,
+        row.id,
         row.id,
         change.timing,
         row.id,
@@ -504,15 +694,24 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     }
   } else if (change.kind === 'decision_task') {
     if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    if (
+      change.requested &&
+      !(await sql(
+        "SELECT 1 FROM renter_interests WHERE contact_id=? AND route='buy_current'",
+        row.id
+      ).first())
+    )
+      return new Response(null, { status: 409 });
     const purpose =
       change.task === 'help' ? 'renter_decision_help' : 'renter_reminder';
     batch.push(
       change.requested
         ? sql(
-            'INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at) VALUES(?,?,?,unixepoch())',
+            "INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at) SELECT ?,?,?,unixepoch() WHERE EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=? AND route='buy_current')",
             crypto.randomUUID(),
             row.id,
-            purpose
+            purpose,
+            row.id
           )
         : sql(
             'DELETE FROM follow_ups WHERE contact_id=? AND purpose=? AND completed_at IS NULL',
@@ -577,6 +776,20 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     if (row.scope !== 'renter' || change.renter.email !== row.email)
       return new Response(null, { status: 403 });
     const id = crypto.randomUUID();
+    const routes = await sql(
+      'SELECT route FROM renter_interests WHERE contact_id=?',
+      row.id
+    ).all<{ route: 'buy_current' | 'new_build' | 'rent_to_buy' }>();
+    if (
+      routes.results.some((i) => !change.renter[i.route]) ||
+      routes.results.length !==
+        [
+          change.renter.buy_current,
+          change.renter.new_build,
+          change.renter.rent_to_buy,
+        ].filter(Boolean).length
+    )
+      return new Response(null, { status: 409 });
     const a = change.renter.address;
     const keepHome = !!(
       a &&

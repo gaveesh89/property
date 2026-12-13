@@ -103,7 +103,18 @@ export default function Page() {
   }, [propertyId, comparing]);
   return (
     <article className="article journey">
-      <h1>Manage your details</h1>
+      {profile?.scope === 'renter' && profile.status === 'active' ? (
+        <>
+          <p className="status">Private dashboard · Simulated pilot</p>
+          <h1>My homeownership journey</h1>
+          <p>
+            Welcome back, {profile.renter?.firstName ?? profile.firstName}. You
+            decide what happens next.
+          </p>
+        </>
+      ) : (
+        <h1>Manage your details</h1>
+      )}
       {offers === undefined ? (
         <p role="status">Loading…</p>
       ) : active ? (

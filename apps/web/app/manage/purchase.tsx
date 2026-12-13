@@ -117,7 +117,7 @@ export function Purchase({
     <section className="purchase">
       {current && (
         <section id="interest">
-          <h2>Buying my current home</h2>
+          <h3>Purchase preferences</h3>
           <p>Private interest saved · {postcode}</p>
           <label className="entry">
             When might you consider buying?
@@ -174,8 +174,9 @@ export function Purchase({
           </details>
         </section>
       )}
+      <h2>What is Stay &amp; Own doing for me?</h2>
       <section id="checks">
-        <h2>Private opportunity checks</h2>
+        <h3>Private opportunity checks</h3>
         <p>
           Free during the pilot. We can only review opportunities authorised
           through Stay &amp; Own. Alerts are simulated.
@@ -206,10 +207,59 @@ export function Purchase({
                 ? 'Reconfirm by ' + date(checks.expires) + '.'
                 : 'Checks paused on ' + date(checks.expires) + '.'}
             </p>
+            <details key={checks.moved_in ?? 'skip'}>
+              <summary>Edit move-in date</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  const choice = String(data.get('choice'));
+                  const parsed = moveDate
+                    .optional()
+                    .safeParse(
+                      choice === 'date'
+                        ? data.get('month')
+                        : choice || undefined
+                    );
+                  if (!parsed.success)
+                    return tell('Enter a month up to the current month.');
+                  tell('');
+                  void change({
+                    kind: 'move_date',
+                    revision: checks.revision,
+                    movedIn: parsed.data,
+                  });
+                }}
+              >
+                <label className="entry">
+                  Approximate month
+                  <input
+                    type="month"
+                    name="month"
+                    min="1900-01"
+                    max={new Date().toISOString().slice(0, 7)}
+                    defaultValue={
+                      checks.moved_in?.includes('-') ? checks.moved_in : ''
+                    }
+                  />
+                </label>
+                <label className="entry">
+                  Move-in answer
+                  <select name="choice" defaultValue="date">
+                    <option value="date">Use the month above</option>
+                    <option value="unsure">I’m not sure</option>
+                    <option value="declined">Prefer not to say</option>
+                    <option value="">Remove my answer</option>
+                  </select>
+                </label>
+                {error && <p role="alert">{error}</p>}
+                <button disabled={busy}>Save move-in answer</button>
+              </form>
+            </details>
             {!!checks.due && (
               <p>
-                Simulated six-month check-in · You can renew now or wait until the
-                confirmation deadline.
+                Simulated six-month check-in · You can renew now or wait until
+                the confirmation deadline.
               </p>
             )}
             <p>
@@ -229,6 +279,10 @@ export function Purchase({
             >
               Yes, keep checking
             </button>{' '}
+            <p>
+              Stopping ends alerts and pending reviews for this home across all
+              saved interests. Your preferences stay saved.
+            </p>
             <button
               type="button"
               disabled={busy}
