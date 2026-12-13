@@ -57,8 +57,8 @@ export function RouteActions({
               : 'Renting with a possible future purchase'}
           </h2>
           <p>
-            No home is available for this yet. We&apos;ve saved your preference
-            and will contact you if that changes.
+            No home is available for this yet. You can manage your preferences
+            and simulated updates on your dashboard.
           </p>
           {choice === 'rent_to_buy' && (
             <p>

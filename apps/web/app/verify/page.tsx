@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { shortLabels, summary, type Summary } from '@stay-own/shared/renter';
+import type { Renter } from '@stay-own/shared/renter';
+import { Receipt, type Kind } from '../renter/search';
+import { RenterJourney } from '../renter/journey';
 import { RouteActions } from '../renter/route-actions';
 import { Challenge } from '../renter/challenge';
 
@@ -12,6 +15,13 @@ export default function Page() {
     property: string;
     name?: string;
     outside: boolean;
+  }>();
+  const [search, setSearch] = useState<{
+    kind: Kind;
+    firstName: string;
+    saved?: Renter;
+    draft?: Pick<Renter, Kind>;
+    existing: boolean;
   }>();
   const [result, setResult] = useState<Summary>();
   const [challenge, setChallenge] = useState('');
@@ -35,6 +45,32 @@ export default function Page() {
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
+      if (
+        data.requestedSearch === 'new_build' ||
+        data.requestedSearch === 'rent_to_buy'
+      ) {
+        const kind = data.requestedSearch;
+        setChallenge('');
+        const entry = {
+          kind,
+          firstName: data.firstName,
+          existing: data.existing,
+        };
+        if (data.searchDraft) {
+          setSearch({ ...entry, draft: data.searchDraft });
+          return;
+        }
+        setSearch(entry);
+        const r = await fetch('/api/profile', { cache: 'no-store' }).catch(
+          () => null
+        );
+        if (r?.ok) {
+          const account = await r.json();
+          if (account.renter?.[kind])
+            setSearch({ ...entry, saved: account.renter });
+        }
+        return;
+      }
       if (data.addPurchase) {
         router.replace(
           '/renter?route=buy_current' + (data.next ? '&next=' + data.next : '')
@@ -64,6 +100,26 @@ export default function Page() {
       setBusy(false);
     }
   }
+  if (search?.draft)
+    return <RenterJourney start={search.kind} draft={search.draft} />;
+  if (search)
+    return (
+      <article className="article journey">
+        <h1>Thanks, {search.firstName}.</h1>
+        {search.saved ? (
+          <Receipt
+            search={search.saved}
+            kind={search.kind}
+            existing={search.existing}
+          />
+        ) : (
+          <p>
+            Email verified.{' '}
+            <Link href="/manage">View your saved preferences</Link>
+          </p>
+        )}
+      </article>
+    );
   return (
     <article className="article">
       {owner ? (

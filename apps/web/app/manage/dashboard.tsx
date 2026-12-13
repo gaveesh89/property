@@ -4,15 +4,14 @@ import { useState } from 'react';
 import {
   route,
   postcode,
-  budgetBands,
-  timings,
   purchaseTimings,
   purchaseConditions,
   purchaseSupport,
   type Renter,
   type Route,
 } from '@stay-own/shared/renter';
-import { change as schema, type Change } from '@stay-own/shared/manage';
+import { SearchForm, Requirement } from '../renter/search';
+import { type Change } from '@stay-own/shared/manage';
 import type { ManagedProfile } from './account';
 import { Purchase } from './purchase';
 
@@ -21,145 +20,7 @@ const names = {
   rent_to_buy: 'Rent first, buy later',
   new_build: 'Buy a new build',
 };
-const locations = {
-  current: 'My current home',
-  another: 'Another home',
-  either: 'Either home',
-};
-const moves = { yes: 'Yes', no: 'No', maybe: 'Maybe' };
 type Controls = { busy: boolean; change: (data: Change) => Promise<void> };
-function Search({
-  kind,
-  id,
-  renter,
-  busy,
-  change,
-}: {
-  kind: 'rent_to_buy' | 'new_build';
-  id?: string;
-  renter?: Renter;
-} & Controls) {
-  const rent = kind === 'rent_to_buy';
-  const saved = renter?.[kind];
-  const [place, setPlace] = useState<keyof typeof locations | ''>(
-    renter?.rent_to_buy?.location ?? ''
-  );
-  const [error, tell] = useState('');
-  const loses =
-    rent &&
-    renter?.rent_to_buy &&
-    renter.rent_to_buy.location !== 'another' &&
-    place === 'another';
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const timing = data.get('timing'),
-          areas = data.get('areas');
-        const search = rent
-          ? {
-              rent_to_buy: {
-                location: place,
-                timing,
-                ...(place !== 'current'
-                  ? { areas, move: data.get('move') }
-                  : {}),
-              },
-            }
-          : {
-              new_build: {
-                areas,
-                timing,
-                budget: data.get('budget') || undefined,
-              },
-            };
-        const parsed = schema.safeParse({ kind: 'save_search', id, search });
-        if (!parsed.success)
-          return tell('Check your area and timing before saving.');
-        tell('');
-        void change(parsed.data);
-      }}
-    >
-      {rent && (
-        <label className="entry">
-          Where would you rent?
-          <select
-            required
-            value={place}
-            onChange={(e) => setPlace(e.target.value as typeof place)}
-          >
-            <option value="">Choose a location</option>
-            {Object.entries(locations).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {(!rent || (place && place !== 'current')) && (
-        <label className="entry">
-          Preferred areas
-          <input
-            required
-            maxLength={100}
-            name="areas"
-            defaultValue={saved?.areas}
-          />
-        </label>
-      )}
-      {rent && place && place !== 'current' && (
-        <label className="entry">
-          Would you move?
-          <select
-            required
-            name="move"
-            defaultValue={renter?.rent_to_buy?.move ?? ''}
-          >
-            <option value="">Choose</option>
-            {Object.entries(moves).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label className="entry">
-        Purchase window
-        <select required name="timing" defaultValue={saved?.timing ?? ''}>
-          <option value="">Choose a time</option>
-          {Object.entries(timings).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!rent && (
-        <label className="entry">
-          Purchase budget (optional)
-          <select name="budget" defaultValue={renter?.new_build?.budget ?? ''}>
-            <option value="">Skip</option>
-            {budgetBands.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      {loses && (
-        <label className="answer">
-          <input required type="checkbox" />I understand that switching to
-          another home stops any checks and pending introductions for this home,
-          including shared checks. My other interests stay saved.
-        </label>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <button disabled={busy}>Save my preferences</button>
-    </form>
-  );
-}
 function Services({
   profile,
   change,
@@ -411,24 +272,7 @@ function Interest({
           )}
         </>
       )}
-      {rent && (
-        <p>
-          {locations[rent.location]} · {timings[rent.timing]}
-          {rent.areas && (
-            <>
-              <br />
-              {rent.areas} · Willing to move? {rent.move && moves[rent.move]}
-            </>
-          )}
-        </p>
-      )}
-      {build && (
-        <p>
-          {build.areas} · {timings[build.timing]}
-          <br />
-          {build.budget ?? 'No budget specified'}
-        </p>
-      )}
+      {!current && <Requirement kind={kind} search={renter} />}
       {!current && (
         <>
           <p>
@@ -438,7 +282,13 @@ function Interest({
           </p>
           <details>
             <summary>Edit this interest</summary>
-            <Search {...controls} id={id} kind={kind} renter={renter} />
+            <SearchForm
+              busy={busy}
+              onSave={change}
+              id={id}
+              kind={kind}
+              renter={renter}
+            />
           </details>
         </>
       )}
@@ -661,7 +511,12 @@ export function Dashboard({
           ) : (
             <details key={k}>
               <summary>{names[k]}</summary>
-              <Search kind={k} {...controls} />
+              <SearchForm
+                kind={k}
+                renter={r}
+                busy={controls.busy}
+                onSave={controls.change}
+              />
             </details>
           )
         )}

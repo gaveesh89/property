@@ -153,3 +153,15 @@ nav a { color: var(--soft); }
 .dashboard .shortcuts a { display:inline-flex; align-items:center; min-height:44px; }
 .dashboard :is(h2,section,[id]) { scroll-margin-top:1rem; }
 #review:target { outline:2px solid var(--blue); outline-offset:.4rem; }
+.search { margin-block:1.4rem; }
+.search h2 { line-height:1.15; margin-top:1rem; }
+.search .review-fields { min-width:0; padding:0; border:0; }
+.search .review-fields[hidden] { display:none; }
+.search .entry { grid-template-columns:minmax(0,1fr); }
+.search .entry input { min-width:0; width:100%; }
+.search .answer { display:grid; grid-template-columns:auto minmax(0,1fr); }
+.search .review-fields button { margin:0 .4rem .5rem 0; }
+.requirement { padding:1rem; margin:1rem 0; display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:.7rem 1rem; overflow-wrap:anywhere; }
+.requirement dt { font:600 1rem/1.5 var(--body),sans-serif; }
+.requirement dd { margin:0; }
+.search .window-note { background:var(--blue-soft); border-radius:14px; padding:1rem; margin:1rem 0; }
