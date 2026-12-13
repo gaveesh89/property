@@ -49,8 +49,8 @@ test('renter registration and explicit email confirmation by keyboard', async ({
     await tabTo(page, el);
     await page.keyboard.press('Enter');
   };
-  await choose("I'd consider buying a new-build home");
-  await next();
+  await tabTo(page, page.getByRole('link', { name: /Buy a new-build home/ }));
+  await page.keyboard.press('Enter');
   await typeInto(page, page.getByRole('textbox'), 'London');
   await next();
   await next();
@@ -79,4 +79,34 @@ test('renter registration and explicit email confirmation by keyboard', async ({
     page.getByRole('heading', { name: 'Thanks, Example.' })
   ).toBeVisible();
   expect(confirmations).toBe(1);
+});
+
+test('a renter can explore or go directly to their chosen interest', async ({
+  page,
+}, info) => {
+  await page.goto('/renter');
+  await page.screenshot({
+    path: 'test-results/renter-entry-' + info.project.name + '.png',
+    fullPage: true,
+  });
+  await page.getByText(/I’m not sure yet/).click();
+  await expect(
+    page.getByRole('link', { name: 'Try a private cost comparison' })
+  ).toBeVisible();
+  await page.getByRole('link', { name: /Buy the home I rent/ }).click();
+  await page.getByRole('link', { name: /See what buying could cost/ }).click();
+  await page.getByLabel('Monthly rent (£)').fill('2050');
+  await page
+    .getByRole('link', { name: 'Register my interest in buying this home' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'postcode'
+  );
+  await page.goBack();
+  await expect(page.getByLabel('Monthly rent (£)')).toHaveValue('1800');
+  await page.goto('/renter');
+  await page.getByRole('link', { name: /Rent now, buy later/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'another home'
+  );
 });

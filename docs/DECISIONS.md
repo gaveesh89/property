@@ -67,3 +67,9 @@ All projections share a start date. Rent, costs and mortgage rates are held cons
 The founder records dwelling and transaction findings. Participants enter the founder’s review code independently in their role-specific management screens. The landlord can preview a request only after the renter explicitly permits disclosure. Any revised review or material proposal edit requires fresh decisions. The pilot records introductions and subsequent conversations as separate synthetic events.
 
 Tool measures cover signed-in, eligible management journeys. The public examples have no usage collection. Each participant or property counts once per action. First usable saves keep their original path even if a comparison happens later. Earlier saves and unreported registration sources are labelled unknown. Optional research uses synthetic figures supplied after simulated completion.
+
+## Renter stage 1 · Entry and private comparison
+
+Start one route at a time. Existing profile editing retains multi-route support. New registrations use the selected route without a ranking screen. The current-home registration asks for postcode and timing. Exact-home checks and help remain available through management during this stage.
+
+The editable synthetic estimate runs in the browser. Home Decision File 0.1 and its November 2026 assumptions provide the reference figures. The original 54 examples now serve as regression fixtures. Cash deposits stay constant across prices and percentage deposits follow each purchase price. The five- and ten-year net costs use the reference model. A separate comparison also compounds the monthly spending difference at the same illustrative return for either household. Blank optional property expenses are visibly excluded.

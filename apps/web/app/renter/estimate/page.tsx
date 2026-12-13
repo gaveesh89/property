@@ -1,240 +1,355 @@
 'use client';
 
-import { recordUsage } from '../../../lib/decision-usage';
-function measure(
-  event: 'estimate' | 'finish_private' | 'share' | 'revisit' | 'ask_help'
-) {
-  if (location.hash === '#managed') recordUsage({ role: 'renter', event });
-}
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import scenarios from './scenarios.json';
+import { recordUsage } from '../../../lib/decision-usage';
+import { estimate } from './model';
 
 const pounds = new Intl.NumberFormat('en-GB', {
   style: 'currency',
   currency: 'GBP',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 0,
 });
-const money = (value: number) => pounds.format(value);
-type Scenario = (typeof scenarios)[number];
-
-function Choice({
-  label,
-  values,
-  value,
-  update,
-  format = String,
-}: {
-  label: string;
-  values: number[];
-  value: number;
-  update: (v: number) => void;
-  format?: (v: number) => string;
-}) {
-  return (
-    <label className="entry">
-      {label}
-      <select value={value} onChange={(e) => update(Number(e.target.value))}>
-        {values.map((n) => (
-          <option key={n} value={n}>
-            {format(n)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function Comparison({ full, trial }: { full: Scenario; trial: Scenario }) {
-  const pairs = [
-    ['Purchase price', full.price, trial.price],
-    [
-      'Cash needed upfront, including deposit and fees',
-      full.upfront,
-      trial.upfront,
-    ],
-    ['Monthly ownership outgoings', full.monthly, trial.monthly],
-    ['Mortgage payment within those outgoings', full.payment, trial.payment],
-    ['Monthly rent', full.rent, trial.rent],
-  ] as const;
-  return (
-    <section aria-label="Estimated costs">
-      <h2>What you would pay</h2>
-      <table>
-        <caption>
-          Full price and a hypothetical {trial.discount}% concession
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Amount</th>
-            <th scope="col">Full price</th>
-            <th scope="col">With concession</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pairs.map(([label, a, b]) => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              <td>{money(a)}</td>
-              <td>{money(b)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {trial.years.map((year, i) => (
-        <details key={year.year}>
-          <summary>After {year.year} years</summary>
-          <table>
-            <caption>Illustrative central scenario</caption>
-            <thead>
-              <tr>
-                <th scope="col">Estimate</th>
-                <th scope="col">Full price</th>
-                <th scope="col">With concession</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['Mortgage principal repaid', 'loan_repaid'],
-                  ['Change in home value', 'price_growth_gain'],
-                  ['Remaining mortgage', 'mortgage_balance'],
-                  ['Net cost of owning', 'own_net_cost'],
-                  ['Net cost of renting', 'rent_net_cost'],
-                ] as const
-              ).map(([label, key]) => (
-                <tr key={key}>
-                  <th scope="row">{label}</th>
-                  <td>{money(full.years[i][key])}</td>
-                  <td>{money(year[key])}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      ))}
-      <p>
-        Repaying principal reduces your mortgage balance. The model counts this
-        towards equity. Net ownership cost includes purchase and sale costs and
-        allows for changes in the home’s value. Net rental cost allows for the
-        assumed return on the upfront cash you keep.
-      </p>
-    </section>
-  );
+const money = (n: number) => pounds.format(Math.round(n * 100) / 100);
+const defaults = {
+  price: '500000',
+  rent: '1800',
+  deposit: '90000',
+  rate: '5',
+  term: '25',
+  service: '',
+  ground: '',
+  insurance: '',
+  growth: '3.5',
+};
+const reductions = [0, 5, 10];
+function measure(
+  event: 'estimate' | 'finish_private' | 'revisit' | 'ask_help' | 'share'
+) {
+  if (location.hash === '#managed') recordUsage({ role: 'renter', event });
 }
 
 export default function Estimate() {
-  const [rate, setRate] = useState(5),
-    [deposit, setDeposit] = useState(90000),
-    [rent, setRent] = useState(1800),
-    [discount, setDiscount] = useState(10);
-  const [finished, setFinished] = useState(false),
-    [sharing, setSharing] = useState(false);
+  const [raw, setRaw] = useState(defaults);
+  const [percentage, setPercentage] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
     measure('estimate');
-    const clear = (event: PageTransitionEvent) => {
+    function resetOnReturn(event: PageTransitionEvent) {
       if (event.persisted) location.reload();
-    };
-    window.addEventListener('pageshow', clear);
-    return () => window.removeEventListener('pageshow', clear);
+    }
+    window.addEventListener('pageshow', resetOnReturn);
+    return () => window.removeEventListener('pageshow', resetOnReturn);
   }, []);
-  const select = (d: number) =>
-    scenarios.find(
-      (s) =>
-        s.rate === rate &&
-        s.deposit === deposit &&
-        s.rent === rent &&
-        s.discount === d
-    )!;
   function finish() {
     measure('finish_private');
-    setRate(5);
-    setDeposit(90000);
-    setRent(1800);
-    setDiscount(10);
+    setRaw(defaults);
+    setPercentage(false);
     setSharing(false);
     setFinished(true);
+    window.scrollTo(0, 0);
   }
   if (finished)
     return (
-      <article className="article">
+      <article className="article journey">
         <h1>Your estimate is closed</h1>
-        <p>
-          Your figures have been discarded. Your registered preferences stay as
-          they were. Nobody has been contacted.
-        </p>
+        <p>Your figures have been cleared. Nobody has been contacted.</p>
         <button onClick={() => setFinished(false)}>
           Start a fresh estimate
-        </button>
+        </button>{' '}
+        <Link href="/renter">See all routes</Link>
       </article>
     );
+  const errors: string[] = [];
+  function field(
+    key: keyof typeof defaults,
+    label: string,
+    min = 0,
+    max = 10000000,
+    optional = false
+  ) {
+    const value = raw[key];
+    const step = key === 'term' ? 1 : 0.01;
+    const invalid =
+      !(optional && value === '') &&
+      (value === '' ||
+        Number(value) < min ||
+        Number(value) > max ||
+        !Number.isFinite(Number(value)) ||
+        Math.abs(Number(value) / step - Math.round(Number(value) / step)) >
+          0.000001);
+    if (invalid) errors.push(label);
+    return (
+      <label className="entry">
+        {label}
+        <input
+          type="number"
+          autoComplete="off"
+          inputMode={key === 'term' ? 'numeric' : 'decimal'}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-invalid={invalid}
+          onChange={(e) => setRaw({ ...raw, [key]: e.target.value })}
+        />
+        {invalid && (
+          <span>
+            Enter{' '}
+            {step === 1
+              ? 'a whole number'
+              : 'a value with up to two decimal places'}{' '}
+            from {min} to {max}.
+          </span>
+        )}
+      </label>
+    );
+  }
+  const basics = (
+    <div className="renter-fields">
+      {field('rent', 'Monthly rent (£)', 0, 100000)}
+      {field('price', 'Assumed home value (£)', 1)}
+      <label className="entry">
+        Deposit unit
+        <select
+          value={percentage ? 'percent' : 'cash'}
+          onChange={(e) => {
+            const next = e.target.value === 'percent';
+            const value = Number(raw.deposit),
+              price = Number(raw.price);
+            const converted = next
+              ? (value * 100) / price
+              : (price * value) / 100;
+            setRaw({
+              ...raw,
+              deposit:
+                raw.deposit && price > 0 && Number.isFinite(converted)
+                  ? String(Math.round(converted * 100) / 100)
+                  : '',
+            });
+            setPercentage(next);
+          }}
+        >
+          <option value="cash">Pounds (£)</option>
+          <option value="percent">Percentage of price (%)</option>
+        </select>
+      </label>
+      {field(
+        'deposit',
+        percentage ? 'Assumed deposit (%)' : 'Assumed deposit (£)',
+        0,
+        percentage ? 100 : Number(raw.price) || 10000000
+      )}
+      {field('rate', 'Annual mortgage rate (%)', 0, 30)}
+      {field('term', 'Mortgage term (years)', 1, 50)}
+    </div>
+  );
+  const extras = (
+    <div className="renter-fields">
+      {field('service', 'Service charge (£/month)', 0, 100000, true)}
+      {field('ground', 'Ground rent (£/month)', 0, 100000, true)}
+      {field('insurance', 'Buildings insurance (£/month)', 0, 100000, true)}
+      {field('growth', 'Annual home price change (%)', -20, 20)}
+    </div>
+  );
+  const input = {
+    price: Number(raw.price),
+    rent: Number(raw.rent),
+    deposit: Number(raw.deposit),
+    percentage,
+    rate: Number(raw.rate),
+    term: Number(raw.term),
+    growth: Number(raw.growth),
+    extras: Number(raw.service) + Number(raw.ground) + Number(raw.insurance),
+  };
+  const scenarios = errors.length
+    ? []
+    : reductions.map((d) => estimate(input, d));
+  const fullPrice = scenarios[0];
+  type Result = NonNullable<ReturnType<typeof estimate>>;
+  function row(label: string, read: (r: Result) => number, emphasis = false) {
+    return (
+      <tr key={label} className={emphasis ? 'result-total' : ''}>
+        <th scope="row">{label}</th>
+        {scenarios.map((r, i) => (
+          <td key={i}>{r ? money(read(r)) : '—'}</td>
+        ))}
+      </tr>
+    );
+  }
+  const head = (
+    <thead>
+      <tr>
+        <th scope="col">Purchase scenario</th>
+        <th scope="col">Full price</th>
+        <th scope="col">5% lower</th>
+        <th scope="col">10% lower</th>
+      </tr>
+    </thead>
+  );
+  const missing = [
+    'service charge',
+    'ground rent',
+    'buildings insurance',
+  ].filter((_, i) => [raw.service, raw.ground, raw.insurance][i] === '');
   return (
-    <article className="article journey estimate">
+    <article className="article journey estimate renter-cost">
+      <Link href="/renter?route=current" className="back">
+        ← Buying the home I rent
+      </Link>
       <h1>What might buying this home cost me?</h1>
       <p>
-        This private pilot uses a made-up flat worth £475,000 to £525,000, with
-        £500,000 as the comparison price. The range is a test assumption. No
-        address lookup is made.
+        Try a private comparison with made-up figures. The pilot example assumes
+        a flat worth £475,000–£525,000. Change the starting price to explore
+        another example.
       </p>
-      <h2>Try the assumptions</h2>
-      <Choice
-        label="Deposit"
-        values={[90000, 120000]}
-        value={deposit}
-        update={setDeposit}
-        format={money}
-      />
-      <Choice
-        label="Mortgage rate over the example term"
-        values={[4, 5, 6]}
-        value={rate}
-        update={setRate}
-        format={(v) => v + '%'}
-      />
-      <Choice
-        label="Current monthly rent"
-        values={[1500, 1800, 2100]}
-        value={rent}
-        update={setRent}
-        format={money}
-      />
-      <Choice
-        label="Hypothetical concession"
-        values={[0, 5, 10]}
-        value={discount}
-        update={setDiscount}
-        format={(v) => v + '%'}
-      />
-      <p>
-        No landlord has proposed these figures. Choose an example to see how the
-        costs change.
-      </p>
-      <Comparison full={select(0)} trial={select(discount)} />
+      {fullPrice && (
+        <section
+          className="cost-snapshot"
+          aria-label="Full price estimate"
+          aria-live="polite"
+        >
+          <strong>At full price</strong>
+          <div>{money(fullPrice.upfront)} upfront</div>
+          <div>{money(fullPrice.monthly)} a month</div>
+          <span>
+            {Math.abs(fullPrice.monthly - input.rent) < 0.005
+              ? 'The same as rent'
+              : money(Math.abs(fullPrice.monthly - input.rent)) +
+                (fullPrice.monthly > input.rent ? ' more' : ' less') +
+                ' per month than rent'}
+          </span>
+          {!!missing.length && <small>Excludes {missing.join(', ')}.</small>}
+          <a href="#comparison">Compare all three prices ↓</a>
+        </section>
+      )}
+      {basics}
       <details>
-        <summary>Where the figures come from</summary>
-        <p>
-          These examples use the Home Decision File cost model 0.1 and its
-          November 2026 assumptions, a first-time buyer and a 25-year repayment
-          mortgage. The examples include upkeep. Service charge, ground rent and
-          buildings insurance are set to £0 in this fixture. Actual costs could
-          be higher. The central example assumes annual home price growth of
-          3.5%, rent growth of 3.3%, cost growth of 2% and a 4.65% return on the
-          upfront cash retained by a renter. Annual upkeep starts at 0.5% of the
-          purchase price.
-        </p>
+        <summary>Property costs and future price changes</summary>
+        {extras}
       </details>
+      {errors.length > 0 ? (
+        <p role="alert">Check your entries for {errors.join(', ')}.</p>
+      ) : (
+        <>
+          <h2 id="comparison">Renting and buying side by side</h2>
+          <p>
+            The two lower prices are hypothetical. Each uses{' '}
+            {percentage
+              ? 'the same deposit percentage'
+              : 'the same cash deposit'}
+            . The model gives no deposit credit for a price reduction.
+          </p>
+          {scenarios.includes(null) && (
+            <p role="status">
+              The cash deposit exceeds a lower price. Reduce it to see that
+              scenario.
+            </p>
+          )}
+          <table aria-label="Upfront and monthly comparison">
+            {head}
+            <tbody>
+              {row('Purchase price', (r) => r.price)}
+              {row('Cash needed upfront', (r) => r.upfront, true)}
+              {row('Deposit', (r) => r.deposit)}
+              {row('Illustrative stamp duty', (r) => r.duty)}
+              {row('Other purchase fees', (r) => r.fees)}
+              {row('Monthly ownership', (r) => r.monthly, true)}
+              {row('Monthly rent', () => input.rent)}
+              {row(
+                'Monthly difference vs rent',
+                (r) => r.monthly - input.rent,
+                true
+              )}
+              {row('Mortgage payment', (r) => r.payment)}
+              {row('Of which reduces debt', (r) => r.principal)}
+              {row('Of which is interest', (r) => r.interest)}
+              {row('Upkeep', (r) => r.upkeep)}
+              {row('Other property costs', () => input.extras)}
+            </tbody>
+          </table>
+          <p>
+            Positive differences mean buying takes more cash each month. The
+            full mortgage payment leaves your account. Only the principal
+            reduces your debt.
+          </p>
+          <p>
+            {missing.length
+              ? 'Excluded until entered: ' + missing.join(', ') + '. '
+              : ''}
+            Council tax and utilities are excluded on both sides.
+          </p>
+          {[5, 10].map((year, index) => (
+            <details key={year}>
+              <summary>After {year} years</summary>
+              <table
+                aria-label={'Illustrative position after ' + year + ' years'}
+              >
+                {head}
+                <tbody>
+                  {row(
+                    'Mortgage principal repaid',
+                    (r) => r.years[index].repaid
+                  )}
+                  {row('Mortgage remaining', (r) => r.years[index].balance)}
+                  {row('Home price change', (r) => r.years[index].growth)}
+                  {row(
+                    'Equity after selling fees',
+                    (r) => r.years[index].equity
+                  )}
+                  {row(
+                    'Return on upfront cash if renting',
+                    (r) => r.years[index].gain
+                  )}
+                  {row('Net cost of owning', (r) => r.years[index].owning)}
+                  {row('Net cost of renting', (r) => r.years[index].renting)}
+                  {row(
+                    'Buying advantage with monthly savings invested',
+                    (r) => r.years[index].adjustedDifference,
+                    true
+                  )}
+                </tbody>
+              </table>
+              <p>
+                Net costs include sale expenses and price changes for owners,
+                and gains on invested upfront cash for renters. The last row
+                also invests each month’s spare cash on whichever side pays
+                less. A negative figure favours renting.
+              </p>
+            </details>
+          ))}
+          <details>
+            <summary>Where the figures come from</summary>
+            <p>
+              Home Decision File 0.1, November 2026 pilot assumptions for an
+              English first-time buyer. Purchase fees cover legal work (£1,509),
+              survey (£590), moving (£543) and mortgage arrangement (£1,000 if
+              borrowing). Selling costs are 1.42% plus £929.
+            </p>
+            <p>
+              The repayment rate stays fixed. Annual upkeep is 0.5% of modelled
+              home value. Rent rises 3.3% a year, other property costs rise 2%
+              and investments earn an illustrative 4.65%. Change the mortgage
+              rate or price growth above to see how sensitive the results are.
+            </p>
+          </details>
+        </>
+      )}
       <h2>What would you like to do?</h2>
       <p>
-        Leaving discards these figures. You can open a fresh estimate through
-        renter management. Your choices here give nobody permission to approach
-        your landlord.
+        Leaving clears the figures. Registering your interest keeps your
+        landlord out of the conversation until you ask us to involve them.
       </p>
+      <Link className="renter-choice" href="/renter?route=buy_current">
+        <strong>Register my interest in buying this home</strong>
+        <span aria-hidden="true">→</span>
+      </Link>
       <div className="journey-actions">
-        <button onClick={finish}>Keep this private</button>
-        <Link onClick={() => measure('revisit')} href="/manage">
-          Revisit later through management
-        </Link>
+        <button onClick={finish}>Finish privately</button>
         <button
+          type="button"
           onClick={() => {
             measure('share');
             setSharing(true);
@@ -242,16 +357,24 @@ export default function Estimate() {
         >
           Share a landlord sign-up link myself
         </button>
-        <Link onClick={() => measure('ask_help')} href="/manage#renter-help">
-          Ask the team for help
-        </Link>
       </div>
       {sharing && (
         <p>
-          Copy this neutral link and send it yourself:{' '}
+          Copy this neutral link to share yourself:{' '}
           <Link href="/landlord">{location.origin}/landlord</Link>
         </p>
       )}
+      <p>
+        Already registered?{' '}
+        <Link onClick={() => measure('revisit')} href="/manage">
+          Manage my private check
+        </Link>{' '}
+        or{' '}
+        <Link href="/manage#renter-help" onClick={() => measure('ask_help')}>
+          ask for help
+        </Link>
+        .
+      </p>
     </article>
   );
 }
