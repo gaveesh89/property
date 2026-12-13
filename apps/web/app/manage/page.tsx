@@ -56,6 +56,14 @@ export default function Page() {
       current = false;
     };
   }, []);
+  const loadedScope = profile?.scope;
+  useEffect(() => {
+    if (
+      loadedScope &&
+      ['#interest', '#checks', '#renter-help'].includes(location.hash)
+    )
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [loadedScope]);
   async function requestLink(e: React.FormEvent) {
     e.preventDefault();
     if (!email.toLowerCase().trim().endsWith('@example.com')) {

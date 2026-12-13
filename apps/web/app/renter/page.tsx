@@ -1,3 +1,4 @@
+import { Register } from './register';
 import Link from 'next/link';
 import { RenterJourney } from './journey';
 
@@ -44,14 +45,17 @@ function Choice({
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ route?: string }>;
+  searchParams: Promise<{ route?: string; from?: string; next?: string }>;
 }) {
-  const { route } = await searchParams;
-  if (
-    route === 'buy_current' ||
-    route === 'rent_to_buy' ||
-    route === 'new_build'
-  )
+  const { route, from, next } = await searchParams;
+  if (route === 'buy_current')
+    return (
+      <Register
+        entry={from === 'comparison' ? 'comparison' : 'direct'}
+        next={next === 'checks' || next === 'help' ? next : undefined}
+      />
+    );
+  if (route === 'rent_to_buy' || route === 'new_build')
     return <RenterJourney key={route} start={route} />;
   if (route === 'current')
     return (
@@ -74,6 +78,12 @@ export default async function Page({
           Save your interest with your postcode and timing, even if you’re happy
           renting for now.
         </Choice>
+        <p>
+          <Link href="/renter?route=buy_current&next=checks">
+            Keep me informed about this home
+          </Link>{' '}
+          · <Link href="/renter?route=buy_current&next=help">Get help</Link>
+        </p>
         <p>
           Already registered?{' '}
           <Link href="/manage">Manage a private check or ask for help</Link>.

@@ -183,7 +183,11 @@ export async function POST(
     }
     if (operation === 'verify' && response.ok) {
       const value = await response.json();
-      if (value.role === 'landlord' || value.role === 'management') {
+      if (
+        value.role === 'landlord' ||
+        value.role === 'management' ||
+        value.role === 'renter'
+      ) {
         const credential = proof.parse(value.session);
         (await cookies()).set(sessionName, credential, {
           httpOnly: true,
@@ -192,6 +196,13 @@ export async function POST(
           path: '/api',
           maxAge: 1800,
         });
+        if (value.role === 'renter') {
+          const { firstName, routes, firstChoice, outside, next, existing } = value;
+          return Response.json(
+            { firstName, routes, firstChoice, outside, next, existing, addPurchase: value.addPurchase || undefined },
+            { headers: { 'Cache-Control': 'no-store' } }
+          );
+        }
         return Response.json(
           {
             role: value.role,

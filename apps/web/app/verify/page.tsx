@@ -35,6 +35,18 @@ export default function Page() {
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
+      if (data.addPurchase) {
+        router.replace(
+          '/renter?route=buy_current' + (data.next ? '&next=' + data.next : '')
+        );
+        return;
+      }
+      if (data.routes?.includes('buy_current') && data.next) {
+        router.replace(
+          data.next === 'checks' ? '/manage#checks' : '/manage#renter-help'
+        );
+        return;
+      }
       if (data.role === 'management') {
         router.replace('/manage');
         return;
@@ -67,9 +79,46 @@ export default function Page() {
             </p>
           )}
           {owner.outside && <p>We are not operating in your area yet.</p>}
-          <p><Link href="/manage#compare">Compare keeping and selling this property</Link></p>
-          <p><Link href="/manage">I know my terms</Link></p>
+          <p>
+            <Link href="/manage#compare">
+              Compare keeping and selling this property
+            </Link>
+          </p>
+          <p>
+            <Link href="/manage">I know my terms</Link>
+          </p>
           <Link href="/">Come back later</Link>
+        </>
+      ) : result?.routes.includes('buy_current') ? (
+        <>
+          <h1>Your interest is saved.</h1>
+          <p>
+            {result.existing
+              ? 'Your existing registration is available to review. '
+              : ''}
+            Your landlord hasn’t been contacted. You can update or withdraw your
+            interest whenever you like.
+          </p>
+          <h2>What if your landlord decides to sell?</h2>
+          <p>
+            We can privately check for proposals authorised through Stay &amp;
+            Own now and in the future. The pilot simulates alerts.
+          </p>
+          <Link className="renter-choice" href="/manage#checks">
+            <strong>Keep me informed about this home</strong>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <p>
+            <Link href="/">I’m happy to leave it here</Link>
+          </p>
+          <p>
+            <Link href="/manage#interest">
+              What matters to me and my purchase timing
+            </Link>
+          </p>
+          <Link href="/manage#renter-help">
+            Get help starting a conversation
+          </Link>
         </>
       ) : result ? (
         <>

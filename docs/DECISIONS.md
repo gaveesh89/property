@@ -73,3 +73,11 @@ Tool measures cover signed-in, eligible management journeys. The public examples
 Start one route at a time. Existing profile editing retains multi-route support. New registrations use the selected route without a ranking screen. The current-home registration asks for postcode and timing. Exact-home checks and help remain available through management during this stage.
 
 The editable synthetic estimate runs in the browser. Home Decision File 0.1 and its November 2026 assumptions provide the reference figures. The original 54 examples now serve as regression fixtures. Cash deposits stay constant across prices and percentage deposits follow each purchase price. The five- and ten-year net costs use the reference model. A separate comparison also compounds the monthly spending difference at the same illustrative return for either household. Blank optional property expenses are visibly excluded.
+
+## Renter stage 2 · Private interest and ongoing checks
+
+Registration saves a postcode and purchase window. Comparison entry records only the route into registration. Optional answers stay on the renter profile, with empty lists distinct from uncertainty. A new verified registration opens a 30-minute renter session. For existing contacts the link can start a session only in its first 30 minutes. Re-registration leaves prior choices intact. Adding a missing interest requires an explicit save in that session.
+
+Each activation records the home, renter, time and wording version. The activation and renewal commands require affirmative occupancy, interest and permission. An earlier address request alone cannot opt anyone into ongoing checks. Ambiguous units stay in human review. Check eligibility is evaluated when matching, including when a scheduled refresh is late. A six-month simulated prompt appears in the account. At twelve months checks pause until explicitly renewed. Timing changes and other edits cannot extend the deadline. Changing dwelling requires fresh permission.
+
+The pilot stores no calculator figures in registration. No external notifications, landlord messages or introductions are sent. The six-month prompt stays in the account pending a separate reminder preference. Proposal delivery, authority review and occupancy-based terms belong to later review work. A pause leaves account retention unchanged.

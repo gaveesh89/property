@@ -9,6 +9,7 @@ import {
   renter,
   route,
   timings,
+  purchaseTimings,
   type Route,
   type Renter,
 } from '@stay-own/shared/renter';
@@ -47,7 +48,7 @@ function savedAnswers(r?: Renter): Record<string, string> {
     buildAreas: r.new_build?.areas ?? '',
     budget: r.new_build?.budget ?? '',
     buildTiming: r.new_build?.timing ?? '',
-    addAddress: r.privateCheck ? 'yes' : 'no',
+    addAddress: r.address ? 'yes' : 'no',
     unit: a?.unit ?? '',
     building: a?.building ?? '',
     street: a?.street ?? '',
@@ -89,7 +90,11 @@ export function RenterJourney({
   if (selected.includes('buy_current'))
     steps.push(
       { id: 'postcode', title: 'What is the postcode of the home you rent?' },
-      dateQuestion('buyTiming', 'When might you consider buying?')
+      {
+        id: 'buyTiming',
+        title: 'When might you consider buying?',
+        options: purchaseTimings,
+      }
     );
   if (initial?.buy_current && selected.includes('buy_current'))
     steps.push({
@@ -146,11 +151,14 @@ export function RenterJourney({
     selected.includes('buy_current') ||
     (selected.includes('rent_to_buy') &&
       ['current', 'either'].includes(answers.location));
-  if (eligibleHome && start !== 'buy_current')
+  if (eligibleHome && initial?.address)
     steps.push({
       id: 'addAddress',
-      title: 'Would you like a private check for this exact home?',
-      options: { no: 'Skip this', yes: 'Ask for a private address check' },
+      title: 'Keep the current address on your registration?',
+      options: {
+        no: 'Remove the address and stop checks',
+        yes: 'Keep or edit this address',
+      },
     });
   if (eligibleHome && answers.addAddress === 'yes')
     steps.push({ id: 'address', title: 'What is your full address?' });
@@ -212,7 +220,7 @@ export function RenterJourney({
       }),
       ...(eligibleHome &&
         a.addAddress === 'yes' && {
-          privateCheck: true,
+          ...(initial?.privateCheck ? { privateCheck: true } : {}),
           address: {
             unit: a.unit ?? '',
             building: a.building,
@@ -401,8 +409,8 @@ export function RenterJourney({
           <fieldset aria-labelledby="question">
             {step.id === 'addAddress' && (
               <p>
-                Only the Stay &amp; Own team can review a possible match.
-                Entering your address sends no message to your landlord.
+                Changing or removing this address closes existing checks.
+                Activate checks separately for a new home.
               </p>
             )}
             {Object.entries(step.options).map(([v, label]) => (
