@@ -84,6 +84,14 @@ test('renter registration and explicit email confirmation by keyboard', async ({
 test('a renter can explore or go directly to their chosen interest', async ({
   page,
 }, info) => {
+  await page.route(
+    'https://challenges.cloudflare.com/turnstile/v0/api.js*',
+    (r) =>
+      r.fulfill({
+        contentType: 'application/javascript',
+        body: `window.turnstile={render:(el,opts)=>{opts.callback('synthetic-challenge');return 'widget'},remove:()=>{}};`,
+      })
+  );
   await page.goto('/renter');
   await page.screenshot({
     path: 'test-results/renter-entry-' + info.project.name + '.png',
@@ -99,9 +107,7 @@ test('a renter can explore or go directly to their chosen interest', async ({
   await page
     .getByRole('link', { name: 'Register my interest in buying this home' })
     .click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'postcode'
-  );
+  await expect(page.getByLabel('Postcode of the home you rent')).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel('Monthly rent (£)')).toHaveValue('1800');
   await page.goto('/renter');

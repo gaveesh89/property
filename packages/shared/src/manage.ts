@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { address, renter } from '@stay-own/shared/renter';
+import {
+  address,
+  renter,
+  purchaseTiming,
+  purchaseConditions,
+  purchaseSupport,
+} from '@stay-own/shared/renter';
 import { routes, challenge } from '@stay-own/shared/landlord';
 export const scope = z.enum(['landlord', 'renter']);
 export const propertyUpdate = z
@@ -54,6 +60,23 @@ export const researchFigures = z.union([
   z.strictObject({ upfront: pair, monthly: pair, months: pair }),
   z.strictObject({ proceeds: pair, months: pair }),
 ]);
+function selections(choices: Record<string, string>) {
+  return z
+    .array(z.string().refine((v) => Object.hasOwn(choices, v)))
+    .max(Object.keys(choices).length)
+    .refine(
+      (values) =>
+        new Set(values).size === values.length &&
+        (!values.includes('unsure') || values.length === 1)
+    );
+}
+export const moveDate = z.union([
+  z.enum(['unsure', 'declined']),
+  z
+    .string()
+    .regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/)
+    .refine((v) => v <= new Date().toISOString().slice(0, 7)),
+]);
 export const change = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('property'),
@@ -63,6 +86,35 @@ export const change = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('preferences'), renter }),
   z.strictObject({ kind: z.literal('marketing'), enabled: z.boolean() }),
   z.strictObject({ kind: z.literal('approach'), granted: z.boolean() }),
+  z.strictObject({
+    kind: z.literal('add_purchase'),
+    postcode: address.shape.postcode,
+    timing: purchaseTiming,
+    entry: z.enum(['direct', 'comparison']),
+  }),
+  z.strictObject({
+    kind: z.literal('purchase_answers'),
+    conditions: selections(purchaseConditions),
+    support: selections(purchaseSupport),
+  }),
+  z.strictObject({
+    kind: z.literal('purchase_timing'),
+    timing: purchaseTiming,
+  }),
+  z.strictObject({
+    kind: z.literal('activate_checks'),
+    address,
+    occupied: z.literal(true),
+    permission: z.literal(true),
+    movedIn: moveDate.optional(),
+    revision: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    kind: z.literal('renew_checks'),
+    revision: z.number().int().positive(),
+    occupied: z.literal(true),
+    permission: z.literal(true),
+  }),
   z.strictObject({ kind: z.literal('cancel_check') }),
   z.strictObject({ kind: z.literal('preview_permission'), review: z.uuid() }),
   z.strictObject({

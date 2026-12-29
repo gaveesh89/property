@@ -124,3 +124,13 @@ nav a { color: var(--soft); }
 .cost-snapshot strong { margin-bottom:.45rem; }
 .cost-snapshot a { margin-top:.7rem; }
 .renter-cost thead { position:sticky; top:0; background:var(--card); }
+.purchase section { margin-block:1.5rem; padding:clamp(.9rem,3vw,1.5rem); background:var(--card); border:1px solid var(--rule); border-radius:16px; scroll-margin-top:5rem; }
+.purchase h2 { line-height:1.15; }
+.purchase details { margin-top:1rem; }
+.purchase summary { color:var(--blue); cursor:pointer; padding:.5rem 0; }
+.purchase legend { font-weight:600; margin-top:1rem; }
+.purchase fieldset { min-width:0; margin-block:1rem; }
+.purchase .answer { display:grid; grid-template-columns:auto minmax(0,1fr); }
+.purchase input { min-width:0; }
+.purchase button { margin-block:.35rem; }
+.saved-notice { scroll-margin-top:1rem; background:var(--blue-soft); color:var(--ink); padding:.8rem; }

@@ -21,6 +21,30 @@ export const timings = {
   not_sure: 'Not sure yet',
 };
 const timing = z.enum(['0-6m', '6-12m', '1-2y', '2y+', 'not_sure']);
+export const purchaseTimings = {
+  asap: 'As soon as possible',
+  ...timings,
+  depends: 'It depends on the price and terms',
+};
+export const purchaseTiming = timing.or(z.enum(['asap', 'depends']));
+export const purchaseConditions = {
+  fair: 'Buying at a fair, independently assessed market value',
+  reduction: 'Buying if the landlord offered a reduction in price',
+  monthly: 'Buying depending on the monthly cost of ownership',
+  value: 'I would need to understand the property value first',
+  unsure: 'I’m not sure yet',
+};
+export const purchaseSupport = {
+  lower: 'A lower purchase price',
+  upfront: 'A smaller upfront cash requirement',
+  monthly: 'Lower monthly ownership costs',
+  time: 'More time to prepare',
+  value: 'Greater certainty about the property’s value',
+  long_term: 'Understanding the long-term costs of ownership',
+  willingness: 'Knowing whether my landlord would consider selling',
+  ready: 'I’m already in a position to explore buying',
+  unsure: 'I’m not sure yet',
+};
 const area = z.string().trim().min(1).max(100);
 export const postcode = z
   .string()
@@ -52,7 +76,9 @@ export const renter = z
     buy_current: z
       .strictObject({
         postcode,
-        timing,
+        timing: purchaseTiming,
+        entry: z.enum(['direct', 'comparison']).optional(),
+        next: z.enum(['checks', 'help']).optional(),
         discussed: z.enum(['yes', 'no', 'prefer_not']).optional(),
         optionsFirst: z.boolean().optional(),
       })
@@ -110,5 +136,7 @@ export const summary = z.strictObject({
   routes: z.array(route),
   firstChoice: route,
   outside: z.boolean(),
+  next: z.enum(['checks', 'help']).optional(),
+  existing: z.boolean().optional(),
 });
 export type Summary = z.infer<typeof summary>;

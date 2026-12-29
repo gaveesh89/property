@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { PropertyJourney } from '../landlord/journey';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { choices, type Renter } from '@stay-own/shared/renter';
 import { type Offer } from '@stay-own/shared/landlord';
 import { source, type Change } from '@stay-own/shared/manage';
@@ -9,7 +9,8 @@ import { Challenge } from '../renter/challenge';
 import { RouteActions } from '../renter/route-actions';
 import { route } from '@stay-own/shared/renter';
 import { RenterJourney } from '../renter/journey';
-export interface ManagedProfile {
+import { Purchase, type PurchaseProfile } from './purchase';
+export interface ManagedProfile extends PurchaseProfile {
   scope: 'renter' | 'landlord';
   status: string;
   marketing: boolean;
@@ -50,6 +51,10 @@ export function Account({
     [message, notify] = useState(''),
     [link, setLink] = useState(''),
     [busy, setBusy] = useState(false);
+  const notice = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message && !busy) notice.current?.scrollIntoView({ block: 'nearest' });
+  }, [message, busy]);
   async function change(data: Change) {
     if (!challenge) {
       notify('Complete the security check first.');
@@ -87,19 +92,27 @@ export function Account({
       } else {
         setLink('');
         notify(
-          data.kind === 'cancel_check'
-            ? 'Your private address check has been cancelled. Your route preferences are saved.'
-            : data.kind === 'decision_task'
-              ? data.requested
-                ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
-                : 'Your request is cancelled.'
-              : data.kind === 'revoke'
-                ? 'Links for this property have been revoked.'
-                : data.kind === 'approach'
-                  ? data.granted
-                    ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
-                    : 'Your permission to approach your landlord has been withdrawn.'
-                  : 'Your preference has been saved.'
+          data.kind === 'activate_checks'
+            ? 'Free checks are active. Only authorised opportunities can trigger a simulated alert. Your landlord hasn’t been contacted.'
+            : data.kind === 'renew_checks'
+              ? 'Your occupancy and interest are confirmed for another 12 months.'
+              : data.kind === 'purchase_timing'
+                ? 'Timing saved. Confirm separately below if you want to renew checks.'
+                : data.kind === 'purchase_answers'
+                  ? 'Your private answers have been saved.'
+                  : data.kind === 'cancel_check'
+                    ? 'Your private address check has been cancelled. Your route preferences are saved.'
+                    : data.kind === 'decision_task'
+                      ? data.requested
+                        ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
+                        : 'Your request is cancelled.'
+                      : data.kind === 'revoke'
+                        ? 'Links for this property have been revoked.'
+                        : data.kind === 'approach'
+                          ? data.granted
+                            ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
+                            : 'Your permission to approach your landlord has been withdrawn.'
+                          : 'Your preference has been saved.'
         );
       }
       if (data.kind === 'approach') {
@@ -164,8 +177,27 @@ export function Account({
   );
   return (
     <section>
+      <Challenge key={attempt} action="change" onChange={setChallenge} />
+      {message && (
+        <p ref={notice} className="saved-notice" role="status">
+          {message}
+        </p>
+      )}
       {profile.status === 'active' ? (
         <>
+          {r &&
+            (r.buy_current ||
+              ['current', 'either'].includes(
+                r.rent_to_buy?.location ?? ''
+              )) && (
+              <Purchase
+                key={profile.checks?.revision ?? 0}
+                profile={profile}
+                renter={r}
+                busy={busy}
+                change={change}
+              />
+            )}
           {profile.completed?.map((item) => (
             <details key={item.id}>
               <summary>Optional pilot research for {item.property}</summary>
@@ -380,7 +412,7 @@ export function Account({
                 first={r.firstChoice}
                 routes={route.options.filter((route) => r[route])}
               />
-              {r.privateCheck && (
+              {r.privateCheck && !profile.checks && (
                 <button
                   disabled={busy}
                   onClick={() => change({ kind: 'cancel_check' })}
@@ -552,7 +584,7 @@ export function Account({
         your personal details for this email across renter and landlord
         registrations.
       </p>
-      <Challenge key={attempt} action="change" onChange={setChallenge} />
+
       {confirm ? (
         <>
           <p>
@@ -577,7 +609,6 @@ export function Account({
           </button>
         </div>
       )}
-      {message && <p role="status">{message}</p>}
     </section>
   );
 }

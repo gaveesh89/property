@@ -76,18 +76,19 @@ export async function verify(env: RenterEnv, proof: string) {
   const key = await hash(proof);
   const raw = await db
     .prepare(
-      "SELECT payload FROM pending_renters WHERE purpose='renter' AND token_hash=? AND expires_at>unixepoch()"
+      "SELECT payload,expires_at-86400+1800 AS access_until FROM pending_renters WHERE purpose='renter' AND token_hash=? AND expires_at>unixepoch()"
     )
     .bind(key)
-    .first<string>('payload');
+    .first<{ payload: string; access_until: number }>();
   if (!raw) return new Response(null, { status: 410 });
-  const r = renter.parse(JSON.parse(raw));
+  const r = renter.parse(JSON.parse(raw.payload));
   const id = crypto.randomUUID();
   const property = crypto.randomUUID();
   const sql = (query: string, ...values: (string | number | null)[]) =>
     db.prepare(query).bind(...values);
   // A concurrent verification can create the contact first. Every dependent
   // insertion below is conditional on this transaction owning the new ID.
+  const session = hex(crypto.getRandomValues(new Uint8Array(32)));
   const batch = [
     sql('INSERT INTO renter_redemptions VALUES (?)', key),
     sql(
@@ -106,9 +107,33 @@ export async function verify(env: RenterEnv, proof: string) {
     )
   );
   batch.push(...renterWrites(env, r, id, property));
+  if (r.buy_current)
+    batch.push(
+      sql(
+        `INSERT OR IGNORE INTO purchase_preferences(contact_id,entry) SELECT contact_id,? FROM renter_signup_claims WHERE claim_id=?`,
+        r.buy_current.entry ?? 'unknown',
+        id
+      )
+    );
   batch.push(sql('DELETE FROM renter_signup_claims WHERE claim_id=?', id));
+  batch.push(
+    sql(
+      `INSERT INTO landlord_sessions SELECT ?,c.id,unixepoch()+1800,'renter' FROM active_contacts c
+   WHERE c.email_normalised=? AND EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=c.id)
+   AND (c.id=? OR unixepoch()<?)`,
+      await hash(session),
+      r.email,
+      id,
+      raw.access_until
+    )
+  );
+  let existing = false;
   try {
-    await db.batch(batch);
+    const results = await db.batch(batch);
+    // A registration link cannot become a longer-lived sign-in link for a returning renter.
+    if (!results.at(-1)?.meta.changes)
+      return new Response(null, { status: 410 });
+    existing = results[2].meta.changes === 0;
   } catch (error) {
     if (String(error).includes('link unavailable'))
       return new Response(null, { status: 410 });
@@ -127,6 +152,12 @@ export async function verify(env: RenterEnv, proof: string) {
   if (!rows.results.length) return new Response(null, { status: 410 });
   return Response.json(
     {
+      role: 'renter',
+      session,
+      existing,
+      addPurchase:
+        !!r.buy_current && !rows.results.some((x) => x.route === 'buy_current'),
+      next: r.buy_current?.next,
       firstName: rows.results[0].first_name,
       routes: rows.results.map((x) => x.route),
       firstChoice: rows.results[0].route,
@@ -140,7 +171,8 @@ export function renterWrites(
   env: RenterEnv,
   r: Renter,
   id: string,
-  property: string
+  property: string,
+  keepHome = false
 ) {
   const batch: D1PreparedStatement[] = [];
   const sql = (query: string, ...values: (string | number | null)[]) =>
@@ -164,8 +196,8 @@ export function renterWrites(
         data.timing,
         'budget' in data ? (data.budget ?? null) : null,
         'location' in data ? data.location : null,
-        'move' in data ? data.move ?? null : null,
-        'discussed' in data ? data.discussed ?? null : null,
+        'move' in data ? (data.move ?? null) : null,
+        'discussed' in data ? (data.discussed ?? null) : null,
         'optionsFirst' in data ? Number(data.optionsFirst) : null,
         id
       )
@@ -176,7 +208,7 @@ export function renterWrites(
     postcode && env.PILOT_POSTCODES
       ? Number(!env.PILOT_POSTCODES.split(',').includes(postcode))
       : null;
-  if (r.address) {
+  if (r.address && !keepHome) {
     const a = r.address;
     batch.push(
       sql(
@@ -193,7 +225,7 @@ export function renterWrites(
       )
     );
   }
-  if (postcode)
+  if (postcode && !keepHome)
     batch.push(
       sql(
         `INSERT INTO renter_homes(contact_id,property_id,postcode,outside_launch_area,check_requested) SELECT ${claimedContact},?,?,?,?` +

@@ -342,7 +342,10 @@ export default function Estimate() {
         Leaving clears the figures. Registering your interest keeps your
         landlord out of the conversation until you ask us to involve them.
       </p>
-      <Link className="renter-choice" href="/renter?route=buy_current">
+      <Link
+        className="renter-choice"
+        href="/renter?route=buy_current&from=comparison"
+      >
         <strong>Register my interest in buying this home</strong>
         <span aria-hidden="true">→</span>
       </Link>
@@ -364,6 +367,15 @@ export default function Estimate() {
           <Link href="/landlord">{location.origin}/landlord</Link>
         </p>
       )}
+      <p>
+        <Link href="/renter?route=buy_current&from=comparison&next=checks">
+          Keep me informed about this home
+        </Link>{' '}
+        ·{' '}
+        <Link href="/renter?route=buy_current&from=comparison&next=help">
+          Get help
+        </Link>
+      </p>
       <p>
         Already registered?{' '}
         <Link onClick={() => measure('revisit')} href="/manage">

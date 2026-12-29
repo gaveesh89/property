@@ -132,7 +132,26 @@ export async function profile(
       street: home.street,
       postcode: home.postcode,
     };
-  return json({ ...data, renter: renter.parse(prefs) });
+  const checks = await db
+    .prepare(
+      `SELECT s.revision,s.state,s.confirmed,s.expires,s.check_in,o.moved_in,
+    (s.state='active' AND s.check_in<=unixepoch()) due FROM check_status s LEFT JOIN occupancy o ON o.property_id=s.property_id WHERE s.contact_id=?`
+    )
+    .bind(row.id)
+    .first();
+  const answers = await db
+    .prepare(
+      'SELECT conditions,support FROM purchase_preferences WHERE contact_id=?'
+    )
+    .bind(row.id)
+    .first<{ conditions: string; support: string }>();
+  return json({
+    ...data,
+    renter: renter.parse(prefs),
+    checks,
+    conditions: JSON.parse(answers?.conditions ?? '[]'),
+    support: JSON.parse(answers?.support ?? '[]'),
+  });
 }
 export async function recordUsage(
   db: D1Database,
@@ -275,7 +294,174 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     sql('DELETE FROM manage_guards WHERE key=?', guard),
   ];
   let link: string | undefined;
-  if (change.kind === 'delete' || change.kind === 'withdraw') {
+  if (change.kind === 'add_purchase') {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    const interestId = crypto.randomUUID();
+    batch.push(
+      sql(
+        `INSERT OR IGNORE INTO renter_interests(id,contact_id,route,is_first_choice,timing)
+      SELECT ?,?,'buy_current',0,? WHERE NOT EXISTS(SELECT 1 FROM renter_homes WHERE contact_id=? AND postcode<>?)`,
+        interestId,
+        row.id,
+        change.timing,
+        row.id,
+        change.postcode
+      ),
+      sql(
+        'INSERT OR IGNORE INTO renter_homes(contact_id,postcode) SELECT contact_id,? FROM renter_interests WHERE id=?',
+        change.postcode,
+        interestId
+      ),
+      sql(
+        'INSERT OR IGNORE INTO purchase_preferences(contact_id,entry) SELECT contact_id,? FROM renter_interests WHERE id=?',
+        change.entry,
+        interestId
+      )
+    );
+    const results = await db.batch(batch);
+    return new Response(null, { status: results[2].meta.changes ? 204 : 409 });
+  }
+  if (
+    change.kind === 'purchase_answers' ||
+    change.kind === 'purchase_timing' ||
+    change.kind === 'activate_checks' ||
+    change.kind === 'renew_checks'
+  ) {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    if (change.kind === 'purchase_answers') {
+      batch.push(
+        sql(
+          `INSERT INTO purchase_preferences(contact_id,conditions,support)
+        SELECT contact_id,?,? FROM renter_interests WHERE contact_id=? AND route='buy_current'
+        ON CONFLICT(contact_id) DO UPDATE SET conditions=excluded.conditions,support=excluded.support`,
+          JSON.stringify(change.conditions),
+          JSON.stringify(change.support),
+          row.id
+        )
+      );
+    } else if (change.kind === 'purchase_timing') {
+      batch.push(
+        sql(
+          "UPDATE renter_interests SET timing=? WHERE contact_id=? AND route='buy_current'",
+          change.timing,
+          row.id
+        )
+      );
+    } else {
+      const home = await sql(
+        `SELECT h.postcode,h.property_id,p.building,p.street,p.flat_unit,s.state,coalesce(s.revision,0) revision FROM active_contacts c LEFT JOIN renter_homes h ON h.contact_id=c.id LEFT JOIN properties p ON p.id=h.property_id LEFT JOIN check_status s ON s.contact_id=c.id
+        WHERE c.id=? AND EXISTS(SELECT 1 FROM renter_interests i WHERE i.contact_id=c.id AND (i.route='buy_current' OR i.current_or_other IN ('current','either')))`,
+        row.id
+      ).first<{
+        postcode: string | null;
+        building: string | null;
+        street: string | null;
+        flat_unit: string | null;
+        property_id: string | null;
+        revision: number;
+        state: string | null;
+      }>();
+      if (!home || home.revision !== change.revision)
+        return new Response(null, { status: 409 });
+      const lock = crypto.randomUUID();
+      batch.push(
+        sql(
+          `INSERT INTO manage_guards SELECT (SELECT ? FROM active_contacts c LEFT JOIN renter_homes h ON h.contact_id=c.id LEFT JOIN check_status s ON s.contact_id=c.id
+        WHERE c.id=? AND h.property_id IS ? AND h.postcode IS ? AND coalesce(s.revision,0)=?)`,
+          lock,
+          row.id,
+          home.property_id,
+          home.postcode,
+          change.revision
+        ),
+        sql('DELETE FROM manage_guards WHERE key=?', lock)
+      );
+      if (change.kind === 'activate_checks') {
+        const a = change.address;
+        if (
+          (home.postcode && a.postcode !== home.postcode) ||
+          home.state === 'active'
+        )
+          return new Response(null, { status: 409 });
+        const changed =
+          home.property_id &&
+          (home.street !== a.street ||
+            home.building !== a.building ||
+            (home.flat_unit ?? '') !== (a.unit ?? ''));
+        const property = crypto.randomUUID();
+        if (changed)
+          batch.push(
+            sql(
+              "DELETE FROM follow_ups WHERE contact_id=? AND purpose='approach_landlord' AND completed_at IS NULL",
+              row.id
+            ),
+            sql(
+              `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp)
+             SELECT ?,'approach_landlord',0,'address-reset-v1',unixepoch() WHERE (SELECT granted FROM consent_events WHERE contact_id=? AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1)=1`,
+              row.id,
+              row.id
+            )
+          );
+        batch.push(
+          sql('DELETE FROM renter_homes WHERE contact_id=?', row.id),
+          sql(
+            'INSERT INTO properties(id,flat_unit,building,street,postcode,postcode_district) VALUES(?,?,?,?,?,?)',
+            property,
+            a.unit || null,
+            a.building,
+            a.street,
+            a.postcode,
+            a.postcode.split(' ')[0]
+          ),
+          sql(
+            'INSERT INTO renter_homes(contact_id,property_id,postcode,check_requested,outside_launch_area) VALUES(?,?,?,1,?)',
+            row.id,
+            property,
+            a.postcode,
+            env.PILOT_POSTCODES
+              ? Number(!env.PILOT_POSTCODES.split(',').includes(a.postcode))
+              : null
+          ),
+          sql(
+            'INSERT INTO occupancy VALUES(?,?)',
+            property,
+            change.movedIn ?? null
+          ),
+          sql(
+            "INSERT INTO opportunity_events(contact_id,property_id,decision) VALUES(?,?,'activate')",
+            row.id,
+            property
+          )
+        );
+      } else {
+        if (!home.property_id || !home.state || home.state === 'stopped')
+          return new Response(null, { status: 409 });
+        batch.push(
+          sql(
+            `DELETE FROM matches WHERE renter_id=? AND id NOT IN (SELECT match_id FROM introductions)
+          AND EXISTS(SELECT 1 FROM check_status WHERE contact_id=? AND state='paused')`,
+            row.id,
+            row.id
+          ),
+          sql(
+            "INSERT INTO opportunity_events(contact_id,property_id,decision) VALUES(?,?,'renew')",
+            row.id,
+            home.property_id
+          )
+        );
+      }
+    }
+    try {
+      const saved = await db.batch(batch);
+      return new Response(null, {
+        status: saved.at(-1)?.meta.changes ? 204 : 409,
+      });
+    } catch (error) {
+      if (String(error).includes('manage_guards'))
+        return new Response(null, { status: 409 });
+      throw error;
+    }
+  } else if (change.kind === 'delete' || change.kind === 'withdraw') {
     batch.push(
       sql(
         "DELETE FROM pending_renters WHERE json_extract(payload,'$.email')=?",
@@ -301,6 +487,10 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
           )
         );
       batch.push(
+        sql(
+          "INSERT INTO opportunity_events(contact_id,property_id,decision) SELECT contact_id,property_id,'stop' FROM check_status WHERE contact_id=? AND state<>'stopped'",
+          row.id
+        ),
         sql("UPDATE contacts SET status='withdrawn' WHERE id=?", row.id),
         sql(
           'UPDATE invitations SET revoked_at=unixepoch() WHERE offer_id IN(SELECT id FROM landlord_offers WHERE contact_id=?) AND revoked_at IS NULL',
@@ -333,6 +523,10 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
   } else if (change.kind === 'cancel_check') {
     if (row.scope !== 'renter') return new Response(null, { status: 403 });
     batch.push(
+      sql(
+        "INSERT INTO opportunity_events(contact_id,property_id,decision) SELECT contact_id,property_id,'stop' FROM check_status WHERE contact_id=? AND state<>'stopped'",
+        row.id
+      ),
       sql(
         'UPDATE renter_homes SET check_requested=0 WHERE contact_id=?',
         row.id
@@ -383,13 +577,27 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     if (row.scope !== 'renter' || change.renter.email !== row.email)
       return new Response(null, { status: 403 });
     const id = crypto.randomUUID();
+    const a = change.renter.address;
+    const keepHome = !!(
+      a &&
+      change.renter.privateCheck &&
+      (await sql(
+        `SELECT 1 FROM renter_homes h JOIN properties p ON p.id=h.property_id JOIN check_status s ON s.contact_id=h.contact_id
+      WHERE h.contact_id=? AND p.postcode=? AND p.building=? AND p.street=? AND coalesce(p.flat_unit,'')=? AND s.state IN ('active','paused')`,
+        row.id,
+        a.postcode,
+        a.building,
+        a.street,
+        a.unit
+      ).first())
+    );
     batch.push(
       sql(
         `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp)
         SELECT ?,'approach_landlord',0,'phase6-approach-preview-v1',unixepoch()
         WHERE (SELECT granted FROM consent_events WHERE purpose='approach_landlord' AND contact_id=? ORDER BY id DESC LIMIT 1)=1
         AND NOT EXISTS(SELECT 1 FROM renter_homes h LEFT JOIN properties p ON p.id=h.property_id
-        WHERE h.contact_id=? AND h.postcode=? AND coalesce(p.building,'')=? AND coalesce(p.street,'')=? AND coalesce(p.flat_unit,'')=?)`,
+        WHERE h.contact_id=? AND h.postcode IS ? AND coalesce(p.building,'')=? AND coalesce(p.street,'')=? AND coalesce(p.flat_unit,'')=?)`,
         row.id,
         row.id,
         row.id,
@@ -405,14 +613,19 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
         row.id
       ),
       sql('INSERT INTO renter_signup_claims VALUES(?,?)', row.id, id),
-      sql('DELETE FROM renter_homes WHERE contact_id=?', row.id),
+      ...(keepHome
+        ? []
+        : [sql('DELETE FROM renter_homes WHERE contact_id=?', row.id)]),
       sql('DELETE FROM renter_interests WHERE contact_id=?', row.id),
       sql(
         'UPDATE contacts SET first_name=? WHERE id=?',
         change.renter.firstName,
         row.id
       ),
-      ...renterWrites(env, change.renter, id, crypto.randomUUID()),
+      ...renterWrites(env, change.renter, id, crypto.randomUUID(), keepHome),
+      ...(!change.renter.buy_current
+        ? [sql('DELETE FROM purchase_preferences WHERE contact_id=?', row.id)]
+        : []),
       sql('DELETE FROM renter_signup_claims WHERE claim_id=?', id)
     );
   } else {
