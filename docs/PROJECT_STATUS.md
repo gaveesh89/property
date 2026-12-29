@@ -107,4 +107,4 @@ Stop after 8.2 for founder review.
 
 ## Review deliverable
 
-Run the [checks](../README.md#checks) and report which passed, failed or could not run. For Increment 8.1, confirm that application files are unchanged and that the financial illustration in [FINANCIAL_MODELS.md](FINANCIAL_MODELS.md) can be reproduced from `packages/shared/src/landlord-comparison.ts`. Keep commercial hypotheses and founder decisions separate from verified defects.
+Run the [checks](../README.md#checks) and report which passed, failed or could not run. For Increment 8.2, exercise the renter comparison with buyer status unknown and with a first-time buyer, and the landlord comparison with a delayed tenant sale. Confirm calculator figures stay in the browser. Keep commercial hypotheses and founder decisions separate from verified defects.
