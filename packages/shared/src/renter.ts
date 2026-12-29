@@ -65,6 +65,87 @@ export const address = z.strictObject({
   street: area,
   postcode,
 });
+const windows: Record<string, [number, number]> = {
+  '0-6m': [0, 6],
+  '6-12m': [6, 12],
+  '1-2y': [12, 24],
+};
+export function implied(window: string, length: string) {
+  const range = windows[window],
+    months = Number(length);
+  if (!months || !window || window === 'not_sure')
+    return { label: 'Still open', timing: 'not_sure' };
+  if (!range)
+    return {
+      label: 'More than ' + (24 + months) + ' months from now',
+      timing: '2y+',
+    };
+  const low = range[0] + months,
+    high = range[1] + months;
+  return {
+    label: low + '–' + high + ' months from now',
+    timing:
+      low >= 24
+        ? '2y+'
+        : high <= 12
+          ? '6-12m'
+          : high <= 24
+            ? '1-2y'
+            : 'not_sure',
+  };
+}
+export const homeTypes = {
+  flat: 'Flat',
+  house: 'House',
+  maisonette: 'Maisonette',
+  flexible: 'Any home type',
+};
+export const bedrooms = {
+  studio: 'Studio',
+  one: '1 bedroom',
+  two: '2 bedrooms',
+  three: '3 bedrooms',
+  four: '4 or more bedrooms',
+  flexible: 'Flexible',
+};
+export const durations = {
+  '6': '6 months',
+  '12': '1 year',
+  '24': '2 years',
+  '36': '3 years',
+  not_sure: 'Not sure yet',
+};
+export const arrangements = {
+  direct: 'Buy directly',
+  first: 'Rent first',
+  either: 'Either works for me',
+  unsure: 'Not sure yet',
+};
+const futureHome = z.strictObject({
+  type: z.enum(
+    Object.keys(homeTypes) as [
+      keyof typeof homeTypes,
+      ...(keyof typeof homeTypes)[],
+    ]
+  ),
+  beds: z.enum(
+    Object.keys(bedrooms) as [
+      keyof typeof bedrooms,
+      ...(keyof typeof bedrooms)[],
+    ]
+  ),
+  window: timing,
+});
+const rentalHome = futureHome.extend({
+  monthly: z.union([z.number().int().positive().safe(), z.literal('flexible')]),
+  duration: z.enum(
+    Object.keys(durations) as [
+      keyof typeof durations,
+      ...(keyof typeof durations)[],
+    ]
+  ),
+  corrected: z.boolean(),
+});
 export const renter = z
   .strictObject({
     firstName: z.string().trim().min(1).max(80),
@@ -89,10 +170,28 @@ export const renter = z
         areas: area.optional(),
         timing,
         move: z.enum(['yes', 'no', 'maybe']).optional(),
+        details: z
+          .strictObject({
+            updates: z.boolean(),
+            home: rentalHome.optional(),
+            currentTiming: timing.optional(),
+          })
+          .optional(),
       })
       .refine(
-        (v) => v.location === 'current' || (!!v.areas && !!v.move),
-        'Choose areas and willingness to move'
+        (v) =>
+          !v.details
+            ? v.location === 'current' || (!!v.areas && !!v.move)
+            : (v.location === 'either' || !v.details.currentTiming) &&
+              (v.location === 'current'
+                ? !v.details.home && !v.areas && !v.move
+                : !!v.details.home &&
+                  !!v.areas &&
+                  (v.details.home.corrected ||
+                    v.timing ===
+                      implied(v.details.home.window, v.details.home.duration)
+                        .timing)),
+        'Check your home preferences and purchase window'
       )
       .optional(),
     new_build: z
@@ -100,6 +199,15 @@ export const renter = z
         areas: area,
         timing,
         budget: z.enum(budgetBands).optional(),
+        details: z
+          .strictObject({
+            updates: z.boolean(),
+            home: futureHome.omit({ window: true }),
+            arrangement: z
+              .enum(['direct', 'first', 'either', 'unsure'])
+              .optional(),
+          })
+          .optional(),
       })
       .optional(),
     address: address.optional(),

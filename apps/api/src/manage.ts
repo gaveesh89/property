@@ -85,6 +85,7 @@ export async function profile(
       route: string;
       timing: string;
       areas: string;
+      search_details: string | null;
       current_or_other: string;
       would_move: string;
       budget_band: string | null;
@@ -135,12 +136,14 @@ export async function profile(
     if (i.route === 'rent_to_buy')
       prefs.rent_to_buy = {
         ...(i.areas ? { areas: JSON.parse(i.areas).join(', ') } : {}),
+        ...(i.search_details ? { details: JSON.parse(i.search_details) } : {}),
         location: i.current_or_other,
         ...(i.would_move ? { move: i.would_move } : {}),
         timing: i.timing,
       };
     if (i.route === 'new_build')
       prefs.new_build = {
+        ...(i.search_details ? { details: JSON.parse(i.search_details) } : {}),
         areas: JSON.parse(i.areas).join(', '),
         timing: i.timing,
         ...(i.budget_band ? { budget: i.budget_band } : {}),
@@ -407,17 +410,18 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
           : null,
         build?.budget ?? null,
         (rent ?? build)!.timing,
+        JSON.stringify((rent ?? build)!.details) ?? null,
       ];
       batch.push(
         change.id
           ? sql(
-              'UPDATE renter_interests SET id=?,current_or_other=?,would_move=?,areas=?,budget_band=?,timing=? WHERE contact_id=? AND id=?',
+              'UPDATE renter_interests SET id=?,current_or_other=?,would_move=?,areas=?,budget_band=?,timing=?,search_details=? WHERE contact_id=? AND id=?',
               ...values,
               row.id,
               change.id
             )
           : sql(
-              'INSERT INTO renter_interests(id,current_or_other,would_move,areas,budget_band,timing,contact_id,route,is_first_choice) VALUES(?,?,?,?,?,?,?,?,NOT EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=?))',
+              'INSERT INTO renter_interests(id,current_or_other,would_move,areas,budget_band,timing,search_details,contact_id,route,is_first_choice) VALUES(?,?,?,?,?,?,?,?,?,NOT EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=?))',
               ...values,
               row.id,
               route,

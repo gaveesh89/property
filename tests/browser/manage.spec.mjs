@@ -155,6 +155,10 @@ test('Maya can edit and withdraw one search without affecting a shared home', as
   await card.getByText('Edit this interest').focus();
   await page.keyboard.press('Enter');
   await card.getByLabel('Preferred areas').fill('East London');
+  await card.getByLabel('Home type').selectOption('house');
+  await card.getByLabel('Bedrooms').selectOption('flexible');
+  await card.getByRole('button', { name: 'Continue' }).click();
+  await card.getByRole('button', { name: 'Review my preferences' }).click();
   await card.getByRole('button', { name: 'Save my preferences' }).click();
   await expect(card.getByText('East London', { exact: false })).toBeVisible();
   await card.getByRole('button', { name: 'Withdraw this interest' }).click();

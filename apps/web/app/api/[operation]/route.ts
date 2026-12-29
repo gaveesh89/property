@@ -199,7 +199,7 @@ export async function POST(
         if (value.role === 'renter') {
           const { firstName, routes, firstChoice, outside, next, existing } = value;
           return Response.json(
-            { firstName, routes, firstChoice, outside, next, existing, addPurchase: value.addPurchase || undefined },
+            { firstName, routes, firstChoice, outside, next, existing, searchDraft:value.searchDraft, requestedSearch: value.requestedSearch, addPurchase: value.addPurchase || undefined },
             { headers: { 'Cache-Control': 'no-store' } }
           );
         }

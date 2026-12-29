@@ -155,6 +155,14 @@ export async function verify(env: RenterEnv, proof: string) {
       role: 'renter',
       session,
       existing,
+      searchDraft:
+        existing &&
+        r.firstChoice !== 'buy_current' &&
+        !rows.results.some((i) => i.route === r.firstChoice)
+          ? { [r.firstChoice]: r[r.firstChoice] }
+          : undefined,
+      requestedSearch:
+        r.firstChoice === 'buy_current' ? undefined : r.firstChoice,
       addPurchase:
         !!r.buy_current && !rows.results.some((x) => x.route === 'buy_current'),
       next: r.buy_current?.next,
@@ -186,7 +194,7 @@ export function renterWrites(
     if (!data) continue;
     batch.push(
       sql(
-        `INSERT INTO renter_interests SELECT ?,${claimedContact},?,?,?,?,?,?,?,?,?` +
+        `INSERT INTO renter_interests SELECT ?,${claimedContact},?,?,?,?,?,?,?,?,?,?` +
           ifNew,
         crypto.randomUUID(),
         id,
@@ -199,6 +207,7 @@ export function renterWrites(
         'move' in data ? (data.move ?? null) : null,
         'discussed' in data ? (data.discussed ?? null) : null,
         'optionsFirst' in data ? Number(data.optionsFirst) : null,
+        'details' in data && data.details ? JSON.stringify(data.details) : null,
         id
       )
     );
