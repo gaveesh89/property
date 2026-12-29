@@ -85,7 +85,7 @@ test('landlord registers before terms and returns to complete them by keyboard',
   expect(registered).not.toHaveProperty('terms');
   await page.goto('/verify#' + 'a'.repeat(64));
   await press('Verify my email');
-  const manage = page.getByRole('link', { name: 'Manage your property terms' });
+  const manage = page.getByRole('link', { name: 'I know my terms' });
   await tabTo(page, manage);
   await page.keyboard.press('Enter');
   await selectWithKeys(page, page.getByLabel('When would you consider selling?'), '6-12m');
@@ -104,4 +104,23 @@ test('landlord registers before terms and returns to complete them by keyboard',
     window: '6-12m',
     sitting: 'yes',
   });
+});
+
+test('scenario price stays private until its chosen route is saved',async({page})=>{
+ const id='b97e970c-8542-44b7-bd53-6eb114844ee9';
+ await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*',r=>r.fulfill({contentType:'application/javascript',body:"window.turnstile={render:(el,o)=>{o.callback('synthetic');return 'widget'},remove:()=>{}};"}));
+ await page.route('**/api/profile',r=>r.fulfill({json:{scope:'landlord',status:'active',marketing:false}}));
+ await page.route('**/api/offers',r=>r.fulfill({json:[{id,property_id:'demo',property:'Example flat',occupancy:'tenanted',rank:1,route:'sell',terms:null,status:'none'}]}));
+ const writes=[];
+ await page.route('**/api/terms',r=>{writes.push(r.request().postDataJSON().edit);return r.fulfill({status:204});});
+ await page.goto('/manage#compare');
+ await page.getByRole('button',{name:'Draft the tenant sale price'}).click();
+ await expect(page.getByLabel('Indicative sale price (£, optional)')).toHaveValue('450000');
+ expect(writes).toEqual([]);
+ await page.getByLabel('Indicative sale price (£, optional)').fill('500000');
+ await page.getByLabel('When would you consider selling?').selectOption('6-12m');
+ await page.getByLabel('Would you consider your sitting tenant as buyer?').selectOption('yes');
+ await page.getByRole('button',{name:'Save terms'}).click();
+ await expect(page.getByText('Your proposed terms have been saved.')).toBeVisible();
+ expect(writes).toEqual([{intent:'save',offerId:id,terms:{route:'sell',indicativePrice:500000,window:'6-12m',sitting:'yes'}}]);
 });

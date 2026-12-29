@@ -188,7 +188,9 @@ export async function saveTerms(db: D1Database, session: string, edit: Edit) {
     )
       return new Response(null, { status: 400 });
     const status =
-      t.route === 'sell_to_tenant' && t.concession.stance === 'offer'
+      (t.route === 'sell_to_tenant' && t.concession.stance === 'offer') ||
+      (t.route === 'sell_to_tenant' && t.concession.stance==='intended_price' && t.concession.indicativePrice!==undefined && !!t.concession.window && t.concession.window!=='not_sure' && offer.occupancy==='tenanted') ||
+      (t.route === 'sell' && t.sitting==='yes' && t.window!=='not_sure' && t.indicativePrice!==undefined)
         ? 'usable'
         : 'partial';
     await db.batch([

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { labels, type Offer } from '@stay-own/shared/landlord';
 import { Challenge } from '../renter/challenge';
 import { Account, type ManagedProfile } from './account';
+import { Comparison, type ProposalDraft } from '../landlord/compare/comparison';
 import { TermsForm } from './terms';
 async function fetchOffers(): Promise<Offer[]> {
   const res = await fetch('/api/offers', { cache: 'no-store' });
@@ -20,6 +21,8 @@ async function fetchProfile(): Promise<ManagedProfile | null> {
 export default function Page() {
   const [profile, setProfile] = useState<ManagedProfile | null>(null),
     [scope, setScope] = useState('renter');
+  const [comparing, setComparing] = useState(false);
+  const [draft, setDraft] = useState<ProposalDraft>();
   const [offers, setOffers] = useState<Offer[]>(),
     [selected, choose] = useState(''),
     [email, setEmail] = useState(''),
@@ -37,6 +40,7 @@ export default function Page() {
     Promise.all([fetchOffers(), fetchProfile()])
       .then(([rows, p]) => {
         if (current) {
+          setComparing(location.hash === '#compare');
           setOffers(rows);
           setProfile(p);
         }
@@ -88,7 +92,13 @@ export default function Page() {
         <>
           <label className="entry">
             Property and route
-            <select value={active.id} onChange={(e) => choose(e.target.value)}>
+            <select
+              value={active.id}
+              onChange={(e) => {
+                choose(e.target.value);
+                setDraft(undefined);
+              }}
+            >
               {offers?.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.property} · {o.rank}. {labels[o.route]}
@@ -96,7 +106,44 @@ export default function Page() {
               ))}
             </select>
           </label>
-          <TermsForm key={active.id} offer={active} onSaved={load} />
+          <button
+            onClick={() => {
+              setComparing(!comparing);
+              setDraft(undefined);
+            }}
+          >
+            {comparing
+              ? 'I know my terms'
+              : 'Compare keeping and selling this property'}
+          </button>
+          {comparing ? (
+            <Comparison
+              key={active.property_id}
+              occupancy={active.occupancy}
+              draftRoutes={offers
+                .filter((o) => o.property_id === active.property_id)
+                .map((o) => o.route)}
+              onDraft={(proposal) => {
+                const target = offers.find(
+                  (o) =>
+                    o.property_id === active.property_id &&
+                    o.route === proposal.route
+                );
+                if (target) {
+                  choose(target.id);
+                  setDraft(proposal);
+                  setComparing(false);
+                }
+              }}
+            />
+          ) : (
+            <TermsForm
+              key={active.id}
+              offer={active}
+              draft={draft?.values}
+              onSaved={load}
+            />
+          )}
         </>
       ) : profile ? null : (
         <>

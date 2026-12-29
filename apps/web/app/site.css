@@ -84,3 +84,8 @@ nav a { color: var(--soft); }
 .estimate th, .estimate td { text-align: left; vertical-align: top; padding: .45rem .2rem; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
 .estimate th:first-child { width: 45%; }
 .estimate details { margin-block: 1rem; }
+
+.landlord-compare .compare-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem;}
+.landlord-compare table th:first-child {width:32%;}
+.landlord-compare summary {cursor:pointer;padding-block:.65rem;}
+.landlord-compare .journey-actions {margin-block:1rem;}

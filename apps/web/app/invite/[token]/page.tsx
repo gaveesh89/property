@@ -8,7 +8,7 @@ function Details({ t }: { t: Terms }) {
   if (t.route === 'sell')
     return (
       <p>
-        Sale window: {timings[t.window]}.
+        Sale window: {timings[t.window]}. {t.indicativePrice!==undefined && <>Indicative sale price: £{t.indicativePrice.toLocaleString('en-GB')}. </>}
         {t.sitting &&
           ' Would consider the sitting tenant as buyer: ' + t.sitting + '.'}
       </p>
@@ -21,6 +21,8 @@ function Details({ t }: { t: Terms }) {
           {c.stance === 'open_to_discuss'
             ? 'Open to discussing a concession.'
             : 'Would seek the intended price.'}
+          {c.stance==='intended_price' && c.indicativePrice!==undefined && <> Indicative price: £{c.indicativePrice.toLocaleString('en-GB')}.</>}
+          {c.stance==='intended_price' && c.window && <> Sale window: {timings[c.window]}.</>}
         </p>
       );
     return (

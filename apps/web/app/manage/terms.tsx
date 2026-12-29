@@ -8,13 +8,17 @@ const yesNo = { yes: 'Yes', no: 'No' };
 export function TermsForm({
   offer,
   onSaved,
+  draft,
 }: {
   offer: Offer;
+  draft?: Record<string, string | number>;
   onSaved: () => Promise<void>;
 }) {
   const saved = offer.terms;
-  const old: Record<string, unknown> =
-    saved?.route === 'sell_to_tenant' ? saved.concession : { ...saved };
+  const old: Record<string, unknown> = {
+    ...(saved?.route === 'sell_to_tenant' ? saved.concession : saved),
+    ...draft,
+  };
   const [stance, setStance] = useState(String(old.stance ?? '')),
     [sale, setSale] = useState(String(old.sale ?? ''));
   const [challenge, setChallenge] = useState(''),
@@ -75,6 +79,9 @@ export function TermsForm({
       const fields: Record<string, unknown> = { ...entries };
       for (const key of ['value', 'figure', 'months', 'decisionMonths'])
         if (key in fields) fields[key] = Number(fields[key]);
+      if (fields.indicativePrice === '') delete fields.indicativePrice;
+      else if ('indicativePrice' in fields)
+        fields.indicativePrice = Number(fields.indicativePrice);
       const candidate =
         offer.route === 'sell_to_tenant'
           ? { route: offer.route, concession: fields }
@@ -116,9 +123,25 @@ export function TermsForm({
   }
   return (
     <form onSubmit={submit}>
-      <h2>Proposed terms</h2>
+      <h2>Private proposal for team review</h2>
+      {draft && (
+        <p>
+          Review the figures copied from your comparison. Select Save terms when
+          you are ready.
+        </p>
+      )}
       {offer.route === 'sell' ? (
         <>
+          <label className="entry">
+            Indicative sale price (£, optional)
+            <input
+              name="indicativePrice"
+              type="number"
+              min="0.01"
+              step="0.01"
+              defaultValue={String(old.indicativePrice ?? '')}
+            />
+          </label>
           {select('window', 'When would you consider selling?', timings)}
           {offer.occupancy === 'tenanted' &&
             select(
@@ -139,6 +162,10 @@ export function TermsForm({
             },
             setStance
           )}
+          {stance === 'intended_price' && <>
+            <label className="entry">Indicative full sale price (£, optional)<input name="indicativePrice" type="number" min="0.01" step="0.01" defaultValue={String(old.indicativePrice??'')}/></label>
+            {select('window','When would you consider selling?',timings)}
+          </>}
           {stance === 'offer' && (
             <>
               {select('unit', 'How would you express the concession?', {
