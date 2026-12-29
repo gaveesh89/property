@@ -18,9 +18,14 @@ test('private estimates compare engine outputs and discard all selections', asyn
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'What might buying this home cost me?'
   );
-  await expect(page.getByRole('cell', { name: '£101,142' })).toBeVisible();
+  await expect(page.getByText('Stamp duty needs buyer status')).toBeVisible();
   await expect(page.getByText('£2,605.15', { exact: true })).toBeVisible();
-  await page.getByLabel('Assumed home value').fill('450000');
+  await page
+    .getByLabel('Buyer status for stamp duty')
+    .selectOption('first_time');
+  await expect(page.getByRole('cell', { name: '£103,642' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '£101,142' })).toBeVisible();
+  await page.getByLabel('Purchase price (£)').fill('450000');
   await page.getByLabel('Deposit unit').selectOption('percent');
   await expect(page.getByLabel('Assumed deposit')).toHaveValue('20');
   await expect(
@@ -28,6 +33,9 @@ test('private estimates compare engine outputs and discard all selections', asyn
   ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: '£81,000', exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: '£500,000', exact: true }).first()
   ).toBeVisible();
   await page.getByText('After 10 years', { exact: true }).click();
   await expect(
@@ -46,7 +54,13 @@ test('private estimates compare engine outputs and discard all selections', asyn
   await page.getByRole('button', { name: 'Finish privately' }).click();
   await expect(page.getByText('Your estimate is closed')).toBeVisible();
   await page.getByRole('button', { name: 'Start a fresh estimate' }).click();
-  await expect(page.getByLabel('Assumed home value')).toHaveValue('500000');
+  await expect(page.getByLabel('Purchase price (£)')).toHaveValue('500000');
+  await expect(page.getByLabel('Estimated home value (£)')).toHaveValue(
+    '500000'
+  );
+  await expect(page.getByLabel('Buyer status for stamp duty')).toHaveValue(
+    'unknown'
+  );
   expect(writes.every((path) => path === '/api/comparison')).toBe(true);
   expect(events.some((e) => e.event === 'completed')).toBe(true);
   for (const event of events) {

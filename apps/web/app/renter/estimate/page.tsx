@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
 import { offerHandoff } from '../../../lib/comparison-session';
-import { estimate } from './model';
+import { estimate, type BuyerStatus } from './model';
 
 const pounds = new Intl.NumberFormat('en-GB', {
   style: 'currency',
@@ -14,6 +14,7 @@ const pounds = new Intl.NumberFormat('en-GB', {
 const money = (n: number) => pounds.format(Math.round(n * 100) / 100);
 const defaults = {
   price: '500000',
+  value: '500000',
   rent: '1800',
   deposit: '90000',
   rate: '5',
@@ -26,6 +27,7 @@ const defaults = {
 const reductions = [0, 5, 10];
 export default function Estimate() {
   const [raw, setRaw] = useState(defaults);
+  const [buyer, setBuyer] = useState<BuyerStatus>('unknown');
   const [percentage, setPercentage] = useState(false);
   const [finished, setFinished] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -66,6 +68,7 @@ export default function Estimate() {
     select(null);
     offerHandoff();
     setRaw(defaults);
+    setBuyer('unknown');
     setPercentage(false);
     setSharing(false);
     setFinished(true);
@@ -129,7 +132,19 @@ export default function Estimate() {
   const basics = (
     <div className="renter-fields">
       {field('rent', 'Monthly rent (£)', 0, 100000)}
-      {field('price', 'Assumed home value (£)', 1)}
+      {field('price', 'Purchase price (£)', 1)}
+      {field('value', 'Estimated home value (£)', 1)}
+      <label className="entry">
+        Buyer status for stamp duty
+        <select
+          value={buyer}
+          onChange={(e) => setBuyer(e.target.value as BuyerStatus)}
+        >
+          <option value="unknown">Not sure yet</option>
+          <option value="first_time">First-time buyer</option>
+          <option value="standard">Not a first-time buyer</option>
+        </select>
+      </label>
       <label className="entry">
         Deposit unit
         <select
@@ -175,6 +190,7 @@ export default function Estimate() {
   );
   const input = {
     price: Number(raw.price),
+    value: Number(raw.value),
     rent: Number(raw.rent),
     deposit: Number(raw.deposit),
     percentage,
@@ -182,6 +198,7 @@ export default function Estimate() {
     term: Number(raw.term),
     growth: Number(raw.growth),
     extras: Number(raw.service) + Number(raw.ground) + Number(raw.insurance),
+    buyer,
   };
   const scenarios = errors.length
     ? []
@@ -191,6 +208,7 @@ export default function Estimate() {
     !finished &&
     !!fullPrice &&
     (percentage ||
+      buyer !== 'unknown' ||
       Object.entries(defaults).some(
         ([key, value]) => raw[key as keyof typeof defaults] !== value
       ));
@@ -199,13 +217,18 @@ export default function Estimate() {
   }, [personalised]);
   if (closed) return closed;
   type Result = NonNullable<ReturnType<typeof estimate>>;
-  function row(label: string, read: (r: Result) => number, emphasis = false) {
+  function row(
+    label: string,
+    read: (r: Result) => number | null,
+    emphasis = false
+  ) {
     return (
       <tr key={label} className={emphasis ? 'result-total' : ''}>
         <th scope="row">{label}</th>
-        {scenarios.map((r, i) => (
-          <td key={i}>{r ? money(read(r)) : '—'}</td>
-        ))}
+        {scenarios.map((r, i) => {
+          const amount = r ? read(r) : null;
+          return <td key={i}>{amount === null ? '—' : money(amount)}</td>;
+        })}
       </tr>
     );
   }
@@ -232,8 +255,9 @@ export default function Estimate() {
       <h1>What might buying this home cost me?</h1>
       <p>
         Try a private comparison with made-up figures. The pilot example assumes
-        a flat worth £475,000–£525,000. Change the starting price to explore
-        another example.
+        a purchase price and estimated value of £500,000. A lower purchase price
+        does not automatically mean the home is worth less. Change the figures
+        to explore another example.
       </p>
       {fullPrice && (
         <section
@@ -242,7 +266,11 @@ export default function Estimate() {
           aria-live="polite"
         >
           <strong>At full price</strong>
-          <div>{money(fullPrice.upfront)} upfront</div>
+          <div>
+            {fullPrice.upfront === null
+              ? 'Stamp duty needs buyer status'
+              : money(fullPrice.upfront) + ' upfront'}
+          </div>
           <div>{money(fullPrice.monthly)} a month</div>
           <span>
             {Math.abs(fullPrice.monthly - input.rent) < 0.005
@@ -266,11 +294,17 @@ export default function Estimate() {
         <>
           <h2 id="comparison">Renting and buying side by side</h2>
           <p>
-            The two lower prices are hypothetical. Each uses{' '}
+            The two lower prices are hypothetical purchase prices. Estimated
+            value stays at the figure you entered. Each uses{' '}
             {percentage
               ? 'the same deposit percentage'
               : 'the same cash deposit'}
-            . The model gives no deposit credit for a price reduction.
+            . The model gives no deposit credit for a price reduction. Later
+            figures grow from the estimated value, not from a lower purchase
+            price.
+            {buyer === 'unknown'
+              ? ' Stamp duty and cash needed upfront stay blank until you choose a buyer status.'
+              : ''}
           </p>
           {scenarios.includes(null) && (
             <p role="status">
@@ -297,14 +331,17 @@ export default function Estimate() {
           {selected !== null && scenarios[selected] && (
             <p role="status">
               At {money(scenarios[selected].price)} ·{' '}
-              {money(scenarios[selected].upfront)} upfront ·{' '}
-              {money(scenarios[selected].monthly)} a month
+              {scenarios[selected].upfront === null
+                ? 'stamp duty needs buyer status'
+                : money(scenarios[selected].upfront) + ' upfront'}{' '}
+              · {money(scenarios[selected].monthly)} a month
             </p>
           )}
           <table aria-label="Upfront and monthly comparison">
             {head}
             <tbody>
               {row('Purchase price', (r) => r.price)}
+              {row('Estimated home value', (r) => r.value)}
               {row('Cash needed upfront', (r) => r.upfront, true)}
               {row('Deposit', (r) => r.deposit)}
               {row('Illustrative stamp duty', (r) => r.duty)}
@@ -347,7 +384,14 @@ export default function Estimate() {
                     (r) => r.years[index].repaid
                   )}
                   {row('Mortgage remaining', (r) => r.years[index].balance)}
-                  {row('Home price change', (r) => r.years[index].growth)}
+                  {row(
+                    'Later modelled resale',
+                    (r) => r.years[index].resale
+                  )}
+                  {row(
+                    'Value change from estimated value',
+                    (r) => r.years[index].growth
+                  )}
                   {row(
                     'Equity after selling fees',
                     (r) => r.years[index].equity
@@ -376,14 +420,17 @@ export default function Estimate() {
           <details>
             <summary>Where the figures come from</summary>
             <p>
-              Home Decision File 0.1, November 2026 pilot assumptions for an
-              English first-time buyer. Purchase fees cover legal work (£1,509),
-              survey (£590), moving (£543) and mortgage arrangement (£1,000 if
-              borrowing). Selling costs are 1.42% plus £929.
+              Home Decision File 0.1, November 2026 pilot assumptions. Stamp
+              duty uses current English rates for a single home. First-time
+              buyer relief applies only if you choose that status and the
+              purchase price is £500,000 or less. Higher rates for additional
+              properties and the non-resident surcharge are excluded. Purchase
+              fees cover legal work (£1,509), survey (£590), moving (£543) and
+              mortgage arrangement (£1,000 if borrowing). Selling costs are
+              1.42% plus £929. Annual upkeep is 0.5% of estimated home value.
             </p>
             <p>
-              The repayment rate stays fixed. Annual upkeep is 0.5% of modelled
-              home value. Rent rises 3.3% a year, other property costs rise 2%
+              The repayment rate stays fixed. Rent rises 3.3% a year, other property costs rise 2%
               and investments earn an illustrative 4.65%. Change the mortgage
               rate or price growth above to see how sensitive the results are.
             </p>

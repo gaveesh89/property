@@ -22,6 +22,18 @@ test('private landlord comparison handles full price, changes and a vacant prope
   await expect(
     page.getByRole('row', { name: /Year 1 investment income/ })
   ).toContainText('£6,000');
+  await page.getByLabel('Months to tenant sale').fill('24');
+  await expect(cash).toContainText('£240,000');
+  await expect(
+    page.getByText(
+      'If a sale completes after year 1, the year 1 wealth figure still includes the property.'
+    )
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Tax is excluded from these figures because one or more tax amounts are unknown.'
+    )
+  ).toBeVisible();
   await page.getByText('Sale timing and costs', { exact: true }).click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(

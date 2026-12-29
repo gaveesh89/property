@@ -53,7 +53,7 @@ Beside current-home submission: **“Your landlord will only hear from us if you
 
 **Implemented limitation.** Help and exact-home checks currently require a saved current-home interest. Increment 8.3 is the approved place to separate help-only enquiries from purchase demand.
 
-**Approved later work, not this increment:** ask buyer status before applying first-time buyer stamp duty; allow private clarification when a renter’s timing depends on price.
+**Approved later work:** Increment 8.2 asks buyer status before applying first-time buyer stamp duty. Increment 8.3 remains the place for private clarification when a renter’s timing depends on price.
 
 ## 4. Landlord journey
 
@@ -87,7 +87,7 @@ Email remains transactional and behind an `EmailSender` interface. Marketing sen
 
 **Implemented.** Both calculators run in the browser. They store no financial inputs with registration.
 
-The renter comparison uses Home Decision File 0.1 assumptions, currently labelled for an English first-time buyer. Known model limits, including growth from the reduced price and first-time buyer duty, are listed in [FINANCIAL_MODELS.md](FINANCIAL_MODELS.md). Increment 8.2 is the approved place to correct those models.
+The renter comparison uses Home Decision File 0.1 assumptions. Increment 8.2 asks buyer status before applying stamp duty, and keeps purchase price, estimated value and later resale separate. Remaining limits are listed in [FINANCIAL_MODELS.md](FINANCIAL_MODELS.md).
 
 The landlord comparison uses `packages/shared/src/landlord-comparison.ts`. The Phase 8 illustration in that document is separate from the calculator defaults.
 

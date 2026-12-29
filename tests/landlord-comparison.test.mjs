@@ -26,6 +26,11 @@ test('tenant and open market fixtures cover costs, timing, unknown tax and short
   );
   assert.equal(trial({ disposalTax: 10000, investmentTax: 20 }).interest, 9600);
   assert.equal(trial({ tenantMonths: 24 }).wealth, keep(a, 12).wealth);
+  assert.equal(trial({ tenantMonths: 24 }).invested, trial().invested);
+  assert.equal(
+    sell({ ...a, marketMonths: 18 }, 'market', 500000, 12).invested,
+    sell(a, 'market', 500000, 12).invested
+  );
 });
 
 test('principal repayment, retained income and renewal are each counted once', () => {

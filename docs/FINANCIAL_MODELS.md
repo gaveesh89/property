@@ -1,6 +1,6 @@
 # Stay & Own | Financial models
 
-This document describes the two browser calculators, records an independent reproduction of the Phase 8 landlord illustration, and lists the limits that Increment 8.2 should address. None of these figures is advice, a valuation, a quote or a fee.
+This document describes the two browser calculators, records an independent reproduction of the Phase 8 landlord illustration, and lists remaining model limits. None of these figures is advice, a valuation, a quote or a fee.
 
 ## Status
 
@@ -15,15 +15,19 @@ This document describes the two browser calculators, records an independent repr
 
 ## Renter comparison
 
-**Implemented method.** `apps/web/app/renter/estimate/model.ts` estimates purchase cash, monthly ownership cost, rent paid, and five- and ten-year positions. Defaults used in review are a £500,000 price, £90,000 deposit, 5% mortgage rate, 25-year term, £1,800 rent and 3.5% growth. The page compares full price with 5% and 10% reductions.
+**Implemented method.** `apps/web/app/renter/estimate/model.ts` estimates purchase cash, monthly ownership cost, rent paid, and five- and ten-year positions. Defaults used in review are a £500,000 purchase price, £500,000 estimated value, £90,000 deposit, 5% mortgage rate, 25-year term, £1,800 rent and 3.5% growth. The page compares a full purchase price with 5% and 10% lower purchase prices. Estimated value stays at the entered figure.
+
+**Increment 8.2 corrections.**
+- Buyer status is asked before stamp duty is shown. Until then, duty and cash needed upfront stay blank.
+- First-time buyer relief applies only when that status is chosen and the purchase price is £500,000 or less. Other buyers use the current English standard rates for a single home.
+- Growth and upkeep start from estimated value. A lower purchase price is not treated as a lower independent value.
+- Home Decision File fixtures remain a regression check only when estimated value equals the purchase price and first-time buyer relief applies.
 
 **Known limits, factual:**
-- Stamp duty uses English first-time buyer bands. The page does not ask buyer status. The first-time buyer note sits in the collapsed assumptions.
-- Later growth and upkeep start from the reduced purchase price. If the reduction is a concession below an independent value, this understates later value. If the starting price is already high, it can also mislead in the other direction.
+- Additional-property rates and the non-resident surcharge are excluded.
 - Purchase fees, selling costs, rent growth, cost growth and the investment return are fixed pilot assumptions.
 - The model does not assess mortgage eligibility, collect income, or value the home.
-
-**Approved later work.** Increment 8.2 should ask buyer status before applying first-time buyer duty, and should separate purchase price, estimated value and later resale. Increment 8.1 does not change the calculator.
+- Professional validation remains outstanding.
 
 ## Landlord comparison
 
@@ -33,11 +37,11 @@ This document describes the two browser calculators, records an independent repr
 - Sell to the tenant after the entered tenant-sale delay.
 - Sell on the open market after the entered marketing delay.
 
-Rental cash is retained as cash. After a sale, released proceeds earn simple interest. Investment income is not compounded. Property growth applies only while the property is still held. Taxes entered as blank are treated as zero in the arithmetic.
+Rental cash is retained as cash. After a sale, released proceeds earn simple interest. Investment income is not compounded. Property growth applies only while the property is still held. Blank tax is excluded from the arithmetic and the page says the results are not complete after-tax figures.
 
 **Default example.** The standalone page starts from a £500,000 synthetic home, £200,000 interest-only mortgage at 4%, £1,800 rent and £350 monthly costs. Several timing and cost fields default to zero. Those defaults do not produce the £12,060 illustration.
 
-**Known presentation limit.** The results table labels a row “Cash released at completion” and currently reads `tenant(12).invested` and the matching market figures. That is the invested amount from the 12-month calculation, which is not always the completion month. Founder review treated the delayed-sale issue as presentation. Increment 8.2 should correct the label or the figure.
+**Increment 8.2 presentation.** Cash released is read from the completion calculation. If a sale completes after year 1, the page says that year 1 wealth still includes the property. The underlying sale proceeds were already calculated at completion; the earlier defect was the 12-month lookup and the delayed-sale presentation.
 
 ## Phase 8 landlord illustration
 
@@ -117,14 +121,6 @@ Treat the example as illustrative until professionally validated.
 
 Run the current model with the inputs above and search for the tenant price whose five-year `sell(..., 'tenant', price, 60).wealth` equals the higher of `keep(..., 60).wealth` and `sell(..., 'market', 450000, 60).wealth`. Increment 8.1 did that against `packages/shared/src/landlord-comparison.ts` and obtained the results in this document.
 
-## Increment 8.2 implications
+## Remaining limits after Increment 8.2
 
-Increment 8.2 should correct model and presentation defects without turning the illustration into a sales claim. At minimum it should:
-
-- Separate renter purchase price, estimated value and later resale.
-- Ask buyer status before applying first-time buyer stamp duty.
-- Show landlord cash released at the actual completion month.
-- Make omitted tax visibly excluded rather than silently treated as zero.
-- Keep the £12,060 example labelled as one illustrative scenario, if it is shown at all.
-
-Professional review of tax, valuation and mortgage assumptions remains outstanding.
+The £12,060 illustration is not shown in the calculator interface. Professional review of tax, valuation and mortgage assumptions remains outstanding. Additional-property stamp duty, non-resident surcharge, and a property-specific valuation are still outside the model.

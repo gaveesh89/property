@@ -1,10 +1,10 @@
 # Stay & Own | Project status and review guide
 
-**Review snapshot · Phase 8 Increment 8.1 documentation.** This checkout contains a working London pilot with synthetic data. It can demonstrate a journey from private interest to a recorded simulated conversation. Live customer acquisition, commercial viability and production readiness remain unproven.
+**Review snapshot · Phase 8 Increment 8.2 calculator corrections.** This checkout contains a working London pilot with synthetic data. It can demonstrate a journey from private interest to a recorded simulated conversation. Live customer acquisition, commercial viability and production readiness remain unproven.
 
 **Review the full checkout.** Work has been delivered through stacked pull requests and later renter stages. The latest PR diff covers only the changes since its parent. Record the branch and commit with `git status -sb` and `git rev-parse HEAD`. Check for `apps/web`, `apps/api`, `packages/shared` and migrations through `0011_founder_opportunities.sql`.
 
-Increment 8.1 changes documentation only. Application behaviour is the same synthetic pilot as `main` before this increment.
+Increment 8.2 changes the private calculators and related copy. Registration, matching, introductions and privacy gates stay the same.
 
 ## Why this exists
 
@@ -34,14 +34,14 @@ This snapshot supplies context and grants no release approval.
 | Approved decision | Keep synthetic gates; keep introductions in simulation; one Phase 8 increment per pull request; stop after each increment |
 | Working assumption | Calculator outputs are illustrations; joining remains free; the £12,060 figure is a rounded break-even concession under stated assumptions |
 | Unresolved question | Who pays, how much, legal classification, tax treatment, live retention wording, launch-area postcode list |
-| Future proposal | Live introductions, payments, published fees, help-only registration, first-time buyer status question, explicit Disabled / Simulation / Live controls |
+| Future proposal | Live introductions, payments, published fees, help-only registration, explicit Disabled / Simulation / Live controls |
 
 ## What works and why
 
 | Area | Current behaviour and purpose | Start reviewing here |
 | --- | --- | --- |
 | Renter entry | Start with one intention. Compare privately, save current-home interest with postcode and timing, or describe a rent-first or new-build search. Separate move and purchase windows avoid overstating near-term demand. | [Renter UI](../apps/web/app/renter/), [registration](../apps/api/src/renter.ts) |
-| Ownership comparison | Explore full price, 5% and 10% reductions, upfront cash, mortgage costs, rent and five- and ten-year outcomes. Figures stay in the browser. | [Calculation](../apps/web/app/renter/estimate/model.ts), [events](../apps/api/src/comparison.ts) |
+| Ownership comparison | Explore a purchase price, estimated value, buyer status, 5% and 10% lower purchase prices, upfront cash, mortgage costs, rent and five- and ten-year outcomes. Figures stay in the browser. Stamp duty stays blank until buyer status is chosen. | [Calculation](../apps/web/app/renter/estimate/model.ts), [events](../apps/api/src/comparison.ts) |
 | Personal dashboard | Edit or withdraw interests independently. Exact-home checks require separate permission and occupancy confirmation. Prompt at six months and pause at twelve without renewal. | [Account UI](../apps/web/app/manage/), [management API](../apps/api/src/manage.ts) |
 | Landlord | Register a property, occupancy and ranked routes before committing to terms. Compare keeping, selling to a tenant and selling on the market. Save a proposal explicitly. | [Landlord UI](../apps/web/app/landlord/), [model](../packages/shared/src/landlord-comparison.ts), [offers](../apps/api/src/landlord.ts) |
 | Founder | Review people, properties, ambiguous units, matches, proposals, follow-ups and outcomes. Record findings, review versions and independent permissions. | [Dashboard](../apps/web/app/admin/page.tsx), [founder API](../apps/api/src/founder.ts), [measures](../apps/api/src/metrics.ts) |
@@ -63,8 +63,8 @@ These are factual observations from the current code. They are not new product d
 1. The first-release specification banned calculators. The current product includes a renter comparison and a landlord comparison.
 2. `INTRODUCTIONS_ENABLED` is declared in Wrangler and local setup notes. The introduce command in `apps/api/src/founder.ts` does not read it. Simulated introductions can still be recorded after dual permission and the database gate.
 3. Help and exact-home checks currently require a saved current-home interest.
-4. The renter comparison applies English first-time buyer stamp duty and starts later growth from the reduced purchase price.
-5. On the landlord comparison, “Cash released at completion” currently reads the invested proceeds from the 12-month calculation, even when completion is not at month 12.
+4. Increment 8.2 asks buyer status before stamp duty and keeps estimated value separate from a lower purchase price.
+5. Increment 8.2 reads landlord cash released from the completion calculation and says when year 1 wealth still includes the property.
 6. The landlord calculator defaults do not produce the £12,060 illustration. That figure comes from a separate assumption set documented in [FINANCIAL_MODELS.md](FINANCIAL_MODELS.md).
 
 ## Reproduce a case
@@ -89,22 +89,21 @@ Use separate browser profiles for renter, owner and founder. Use fresh fictional
 
 | Increment | Status | Scope |
 | --- | --- | --- |
-| 8.1 | This pull request | Documentation reconciliation and validation planning |
-| 8.2 | Not started | Financial model corrections and calculator improvements |
+| 8.1 | Documentation complete; pull request still blocked on GitHub App access | Documentation reconciliation and validation planning |
+| 8.2 | This increment | Financial model corrections and calculator improvements |
 | 8.3 | Not started | Help-only enquiries and conditional purchase interest |
 | 8.4 | Not started | Introduction controls and founder dashboard improvements |
 | 8.5 | Not started | Privacy, testing and technical hardening |
 
-Stop after 8.1 for founder review. Do not begin 8.2 in this pull request.
+Stop after 8.2 for founder review.
 
 ## Known gaps carried into later increments
 
-1. Renter model growth and upkeep start from the reduced price. First-time buyer duty is assumed. Buyer status is not asked. See Increment 8.2.
-2. Landlord comparison presentation can misstate cash released when completion is delayed. Missing tax inputs are treated as zero in the arithmetic while the page can still say tax is unknown. See Increment 8.2.
-3. Help-only enquiries currently require saved purchase interest. Timing that depends on price has no private clarification path. See Increment 8.3.
-4. Introduction mode is not an explicit Disabled / Simulation / Live control. The unused environment flag should not be mistaken for a live-introduction switch. See Increment 8.4.
-5. Privacy wording, retention, hosted protection, live delivery, recovery rehearsal and device accessibility remain launch gates. See Increment 8.5 and [PENDING_DETAILS.md](PENDING_DETAILS.md).
-6. Commercial pricing, legal classification and willingness to pay remain open. Research can start from [VALIDATION_PLAN.md](VALIDATION_PLAN.md) without waiting for later code increments.
+1. Help-only enquiries currently require saved purchase interest. Timing that depends on price has no private clarification path. See Increment 8.3.
+2. Introduction mode is not an explicit Disabled / Simulation / Live control. The unused environment flag should not be mistaken for a live-introduction switch. See Increment 8.4.
+3. Privacy wording, retention, hosted protection, live delivery, recovery rehearsal and device accessibility remain launch gates. See Increment 8.5 and [PENDING_DETAILS.md](PENDING_DETAILS.md).
+4. Commercial pricing, legal classification and willingness to pay remain open. Research can start from [VALIDATION_PLAN.md](VALIDATION_PLAN.md) without waiting for later code increments.
+5. Calculator outputs still need professional validation. Additional-property stamp duty and a property-specific valuation remain outside the model.
 
 ## Review deliverable
 
