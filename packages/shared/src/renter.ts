@@ -231,7 +231,13 @@ export const renter = z
   );
 export type Renter = z.infer<typeof renter>;
 export const proof = z.string().regex(/^[0-9a-f]{64}$/);
+export const comparisonEvent = z.strictObject({
+  session: z.uuid(),
+  event: z.enum(['starts', 'completed', 'full', 'lower5', 'lower10']),
+});
+export const handoff = z.uuid().optional();
 export const registerRequest = z.strictObject({
+  handoff,
   renter,
   challenge: z.string().min(1).max(2048),
 });

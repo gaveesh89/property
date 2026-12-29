@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { takeHandoff } from '../../lib/comparison-session';
+import { useEffect, useState, useRef } from 'react';
 import {
   purchaseTimings,
   postcode,
@@ -26,6 +27,11 @@ export function Register({
       : next === 'checks'
         ? '/manage#checks'
         : '/manage#interest';
+  const handoff = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (entry === 'comparison') handoff.current ??= takeHandoff();
+    else takeHandoff();
+  }, [entry]);
   useEffect(() => {
     let current = true;
     fetch('/api/profile', { cache: 'no-store' })
@@ -73,6 +79,7 @@ export function Register({
                 challenge,
                 change: {
                   kind: 'add_purchase',
+                  handoff: handoff.current,
                   postcode: postal.data,
                   timing: interest.timing,
                   entry,
@@ -80,6 +87,7 @@ export function Register({
               }
             : {
                 challenge,
+                handoff: handoff.current,
                 renter: {
                   firstName: String(data.get('firstName')).trim(),
                   email,

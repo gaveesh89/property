@@ -45,6 +45,8 @@ before(async () => {
   await db.batch(checksSql.split('-- statement').map(s=>db.prepare(s.trim())));
   const searchSql=readFileSync(new URL('../migrations/0010_search_preferences.sql',import.meta.url),'utf8');
   await db.batch(searchSql.split('-- statement').map(s=>db.prepare(s.trim())));
+  const founderStage=readFileSync(new URL('../migrations/0011_founder_opportunities.sql',import.meta.url),'utf8');
+  await db.batch(founderStage.split('-- statement').map(s=>db.prepare(s.trim())));
   process.env.WORKER_ORIGIN = origin;
   process.env.WORKER_HMAC_SECRET = secret;
 });
@@ -309,7 +311,7 @@ test('founder sessions, private unit matching, consent gates, exports and active
     assert.equal(queue.length,granted?1:0);
   }
   const task=(await view('approaches')).rows.find(r=>r.name==='demo-r');
-  assert.equal((await act({kind:'complete_task',id:task.id})).status,204);
+  assert.equal((await act({kind:'complete_task',id:task.id,recipient:true,scope:true})).status,204);
   assert.equal((await view('possible')).rows.filter(r=>r.renter==='demo-r').length,0);
   await sql("UPDATE renter_homes SET check_requested=1 WHERE contact_id='demo-r'").run();
   assert.equal((await view('possible')).rows.filter(r=>r.renter==='demo-r').length,0);
@@ -341,6 +343,46 @@ test('founder sessions, private unit matching, consent gates, exports and active
   code=await review();
   assert.equal((await decide(landlordToken)).status,409);
   assert.equal((await manage(env,landlordToken,{kind:'preview_permission',review:code})).status,404);
+  const release=async()=>{
+   const deliver=()=>act({kind:'deliver',id,review:code,disclosure:true});
+   assert.equal((await decide(renterToken)).status,409);
+   assert.equal((await deliver()).status,204);
+   assert.equal((await deliver()).status,409);
+   const account=async()=> (await (await dashboardProfile(db,renterToken)).json()).notices;
+   assert.equal((await account())[0].terms,null);
+   assert.equal((await manage(env,renterToken,{kind:'notice_response',review:code,response:'discuss'})).status,409);
+   assert.equal((await manage(env,renterToken,{kind:'open_notice',review:code,resident:true,interested:true})).status,204);
+   assert.ok((await account())[0].terms);
+   assert.equal((await manage(env,renterToken,{kind:'notice_response',review:code,response:'discuss'})).status,204);
+  };
+  const deliverLater=programme=>act({kind:'deliver',id,review:code,disclosure:true,programme});
+  const later=async(months,prior)=>{
+    const terms={route:'later_purchase',months,prior,tenant:'current',decisionMonths:3,price:'valuation_at_time',sale:'decides_later',after:'discuss'};
+    await sql("UPDATE landlord_offers SET route='later_purchase',terms_json=? WHERE id='same'",JSON.stringify(terms)).run();
+    code=await review();
+    return (await view('opportunities')).rows.find(r=>r.id===id);
+  };
+  await sql("INSERT INTO occupancy VALUES('home',strftime('%Y-%m','now','start of month','-30 months'))").run();
+  assert.equal((await later(36,'yes')).months_remaining,6);
+  assert.equal((await deliverLater()).status,409);
+  assert.equal((await later(24,'yes')).months_remaining,0);
+  assert.equal((await deliverLater()).status,204);
+  assert.equal((await act({kind:'retract',review:code,id})).status,204);
+  assert.equal((await manage(env,renterToken,{kind:'open_notice',review:code,resident:true,interested:true})).status,409);
+  await later(24,'no');
+  assert.equal((await deliverLater()).status,409);
+  assert.equal((await deliverLater('2020-01-01')).status,204);
+  await sql("UPDATE landlord_offers SET route='sell' WHERE id='same'").run();
+  await save(501000);
+  assert.equal((await manage(env,renterToken,{kind:'open_notice',review:code,resident:true,interested:true})).status,409);
+  code=await review();
+  await release();
+  assert.equal((await decide(renterToken)).status,204);
+  assert.equal((await decide(renterToken,false)).status,204);
+  assert.equal((await decide(landlordToken)).status,409);
+  assert.equal((await decide(renterToken)).status,409);
+  code=await review();
+  await release();
   assert.equal((await manage(env,renterToken,{kind:'preview_permission',review:code})).status,200);
   const {recordUsage}=await import('../src/manage.ts');
   for(const event of ['estimate','finish_private','finish_private'])await recordUsage(db,renterToken,{role:'renter',event});
@@ -361,6 +403,7 @@ test('founder sessions, private unit matching, consent gates, exports and active
   assert.equal((await simulate()).status,409);
   assert.equal((await decide(renterToken)).status,409);
   code=await review();
+  await release();
   assert.equal((await decide(renterToken)).status,204);
   assert.equal((await decide(landlordToken)).status,204);
   assert.equal((await simulate()).status,204);
@@ -384,7 +427,7 @@ test('founder sessions, private unit matching, consent gates, exports and active
   assert.doesNotMatch(csv,/@|Example Road|ZZ1/);
   assert.ok(await sql("SELECT id FROM admin_audit WHERE action='export_transactions' AND record_id=?",id).first());
   await sql("UPDATE contacts SET status='withdrawn' WHERE id IN ('demo-l','demo-r')").run();
-  assert.deepEqual((await view('transactions')).counts,baseline);
+  assert.deepEqual((await view('transactions')).counts,{...baseline,withdrawals:baseline.withdrawals+1});
   await sql('UPDATE founder_sessions SET expires_at=0').run();
   assert.equal((await act({kind:'view',tab:'people',page:0})).status,401);
   assert.equal(messages.length,1);
@@ -554,4 +597,59 @@ test('verified searches keep independent details and consent through edits, with
  await save({kind:'delete'});
  assert.deepEqual(await events(),[]);
  assert.equal(messages.length,2);
+});
+
+test('anonymous comparison events deduplicate, expire and convert only after verification',async()=>{
+ const {comparison}=await import('../src/comparison.ts');
+ const {register,verify,hash}=await import('../src/renter.ts');
+ const session=crypto.randomUUID();
+ const measure=event=>comparison(db,{session,event});
+ const total=event=>db.prepare('SELECT total FROM comparison_counts WHERE event=?').bind(event).first('total');
+ assert.equal((await comparison(db,{session,event:'starts',rent:1000})).status,400);
+ for(const event of ['starts','starts','completed','lower5','completed','lower5'])assert.equal((await measure(event)).status,204);
+ for(const event of ['starts','completed','lower5'])assert.equal(await total(event),1);
+ const messages=[];
+ const env={DB:db,EMAIL_FROM:'pilot@example.com',WEB_ORIGIN:'https://pilot.example.com',EMAIL:{send:async m=>messages.push(m)}};
+ const registerExample=async email=>{
+ await register(env,{email,firstName:'Pilot',adult:true,privacy:true,marketing:false,firstChoice:'buy_current',buy_current:{postcode:'M1 1AA',timing:'depends',entry:'comparison'}},env.EMAIL,session);
+ return messages.at(-1).text.match(/verify#([a-f0-9]{64})/)[1];
+ };
+ const first=await registerExample('visit1@example.com');
+ assert.equal(await total('verified'),null);
+ assert.equal((await verify(env,first)).status,200);
+ assert.equal((await verify(env,first)).status,410);
+ await verify(env,await registerExample('visit2@example.com'));
+ assert.equal(await total('verified'),1);
+ await db.prepare('UPDATE comparison_sessions SET expires=0 WHERE token=?').bind(await hash(session)).run();
+ const before=await total('unattributed')??0;
+ await verify(env,await registerExample('expired@example.com'));
+ assert.equal(await total('unattributed'),before+1);
+ assert.equal(await total('verified'),1);
+ await measure('lower10');
+ assert.equal(await total('lower10'),0);
+});
+
+test('distinct monitored homes, unresolved units and six and twelve month cohorts',async()=>{
+ const {register,verify}=await import('../src/renter.ts');
+ const {manage}=await import('../src/manage.ts');
+ const {activity}=await import('../src/metrics.ts');
+ const messages=[];
+ const env={DB:db,EMAIL_FROM:'pilot@example.com',WEB_ORIGIN:'https://pilot.example.com',EMAIL:{send:async m=>messages.push(m)}};
+ const sessions=[];
+ for(const [i,unit] of ['Flat 1','Unit 1','2',''].entries()){
+ await register(env,{email:'cohort'+i+'@example.com',firstName:'Pilot',adult:true,privacy:true,marketing:false,firstChoice:'buy_current',buy_current:{postcode:'M1 1AA',timing:'depends'}});
+ const {session}=await (await verify(env,messages.at(-1).text.match(/verify#([a-f0-9]{64})/)[1])).json();
+ sessions.push(session);
+ const address={building:'14',street:'Cohort Road',unit,postcode:'M1 1AA'};
+ assert.equal((await manage(env,session,{kind:'activate_checks',address,revision:0,permission:true,occupied:true})).status,204);
+ }
+ const counts=()=>db.prepare("SELECT count(DISTINCT dwelling) homes,count(*) people FROM monitored m JOIN properties p ON p.id=m.property_id WHERE p.street='Cohort Road'").first();
+ assert.deepEqual(await counts(),{homes:2,people:4});
+ await manage(env,sessions[0],{kind:'cancel_check'});
+ assert.deepEqual(await counts(),{homes:2,people:3});
+ await db.prepare("UPDATE opportunity_events SET recorded_at=unixepoch('now','-13 months') WHERE property_id IN (SELECT id FROM properties WHERE street='Cohort Road') AND decision='activate'").run();
+ assert.deepEqual(await counts(),{homes:0,people:0});
+ const [six,twelve]=await Promise.all(activity.slice(-2).map(q=>db.prepare(q).first()));
+ assert.equal(six.denominator,2);assert.equal(six.total,2);assert.equal(twelve.denominator,2);assert.equal(twelve.total,0);
+ for(const session of sessions)await manage(env,session,{kind:'delete'});
 });

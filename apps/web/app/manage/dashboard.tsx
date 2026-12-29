@@ -13,6 +13,7 @@ import {
 import { SearchForm, Requirement } from '../renter/search';
 import { type Change } from '@stay-own/shared/manage';
 import type { ManagedProfile } from './account';
+import { Opportunity } from './opportunity';
 import { Purchase } from './purchase';
 
 const names = {
@@ -362,6 +363,11 @@ export function Dashboard({
           : 'Keep me informed about this home';
   return (
     <div className="dashboard">
+      {profile.notices?.length ? (
+        <p>
+          <a href="#proposal">Review a private opportunity below</a>
+        </p>
+      ) : null}
       <div className="overview">
         <div>
           <strong>
@@ -434,6 +440,11 @@ export function Dashboard({
               Cancel my private address check
             </button>
           )}
+          <div id="proposal">
+            {profile.notices?.map((item) => (
+              <Opportunity key={item.review_id} item={item} {...controls} />
+            ))}
+          </div>
           {eligible && (
             <div className="panel">
               <h3>Proposals and permissions</h3>

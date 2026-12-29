@@ -11,9 +11,12 @@ import {
   type Row,
   type Dashboard,
 } from '@stay-own/shared/founder';
+import { purchaseConditions, purchaseSupport } from '@stay-own/shared/renter';
 import { Challenge } from '../renter/challenge';
 
 const tabNames: Record<Tab, string> = {
+  clarify: 'Address clarification',
+  opportunities: 'Opportunities',
   people: 'People',
   properties: 'Properties',
   transactions: 'Potential transactions',
@@ -24,7 +27,8 @@ const tabNames: Record<Tab, string> = {
   new_build: 'New-build demand',
 };
 const headlines = {
-  renters: 'Renter sign-ups',
+  homes: 'Distinct homes with active purchase interest',
+  renters: 'Verified renters',
   properties: 'Landlord properties',
   usable: 'Properties with usable terms',
   permitted: 'Cases with both permissions current',
@@ -94,33 +98,84 @@ function RecordActions({
   const id = String(row.id);
   const tasks =
     tab === 'approaches' || tab === 'help' || tab === 'renter_tasks';
-  if (!tasks && tab !== 'transactions' && tab !== 'possible') return null;
-  const actions: Record<string, string> = tasks
-    ? { complete: 'Mark follow-up complete' }
-    : row.introduction_id
-      ? {
-          conversation_held: 'Record conversation held',
-          completed: 'Record completed outcome',
-          stalled: 'Record stalled outcome',
-          terms_agreed: 'Record terms agreed',
-          deferred: 'Record deferred case',
-          declined: 'Record declined case',
-        }
-      : {
-          confirm: 'Confirm dwelling and record review',
-          dismiss: 'Dismiss this address flag',
-          ...(row.compatible && row.renter_permission && row.landlord_permission
-            ? { introduce: 'Record simulated introduction' }
-            : {}),
-        };
-  if (!tasks)
+  const [programme, setProgramme] = useState('');
+  const needsStart =
+    row.route === 'later_purchase' &&
+    row.terms &&
+    JSON.parse(String(row.terms)).prior === 'no';
+  if (
+    tab === 'clarify' &&
+    (row.flat_unit || (row.type && row.type !== 'house'))
+  )
+    return (
+      <p>
+        Clarify privately and have the participant correct the address. This
+        home is excluded.
+      </p>
+    );
+  if (
+    !tasks &&
+    !['transactions', 'possible', 'opportunities', 'clarify'].includes(tab)
+  )
+    return null;
+  const actions: Record<string, string> =
+    tab === 'clarify'
+      ? { clarify: 'Confirm a single whole dwelling' }
+      : tasks
+        ? { complete: 'Mark follow-up complete' }
+        : row.introduction_id
+          ? {
+              conversation_held: 'Record conversation held',
+              completed: 'Record completed outcome',
+              stalled: 'Record stalled outcome',
+              terms_agreed: 'Record terms agreed',
+              deferred: 'Record deferred case',
+              declined: 'Record declined case',
+            }
+          : {
+              confirm: 'Confirm dwelling and record review',
+              dismiss: 'Dismiss this address flag',
+              ...(row.compatible && row.exact_home && !row.delivered
+                ? { deliver: 'Approve disclosure and simulate notice' }
+                : {}),
+              ...(row.response === 'question' && !row.answered && !row.revoked
+                ? { answered: 'Record simulated reply to renter' }
+                : {}),
+              ...(row.delivered && !row.revoked
+                ? { retract: 'Withdraw simulated notice' }
+                : {}),
+              ...(row.response === 'discuss' &&
+              !row.revoked &&
+              row.compatible &&
+              row.renter_permission &&
+              row.landlord_permission
+                ? { introduce: 'Record simulated introduction' }
+                : {}),
+            };
+  if (!tasks && tab !== 'clarify')
     for (const v of finding.options)
       actions['finance_' + v] = 'Record finance as ' + v;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!checked || !action) return;
     let cmd: Command;
-    if (action === 'complete') cmd = { kind: 'complete_task', id };
+    if (action === 'clarify') cmd = { kind: 'clarify', id, whole: true };
+    else if (action === 'deliver')
+      cmd = {
+        kind: 'deliver',
+        id,
+        review: String(row.review_id),
+        disclosure: true,
+        ...(needsStart && programme ? { programme } : {}),
+      };
+    else if (action === 'answered' || action === 'retract')
+      cmd = { kind: action, id, review: String(row.review_id) };
+    else if (action === 'complete')
+      cmd = {
+        kind: 'complete_task',
+        id,
+        ...(tab === 'approaches' ? { recipient: true, scope: true } : {}),
+      };
     else if (action === 'confirm' || action === 'dismiss')
       cmd = {
         kind: 'review',
@@ -182,6 +237,21 @@ function RecordActions({
       </label>
       {action && (
         <>
+          {action === 'deliver' && !!needsStart && (
+            <label className="entry">
+              Actual programme start (required)
+              <input
+                type="date"
+                required
+                max={new Date().toISOString().slice(0, 10)}
+                value={programme}
+                onChange={(e) => {
+                  setProgramme(e.target.value);
+                  check(false);
+                }}
+              />
+            </label>
+          )}
           {action === 'confirm' && (
             <>
               <label className="entry">
@@ -263,16 +333,79 @@ function RecordActions({
               checked={checked}
               onChange={(e) => check(e.target.checked)}
             />
-            {action.endsWith('_yes')
-              ? 'I have explicit permission from this person for this specific introduction.'
-              : action === 'confirm'
-                ? 'I verified that both addresses refer to the same dwelling and recorded my findings.'
-                : 'I confirm this record is accurate.'}
+            {action === 'deliver'
+              ? 'I verified the exact dwelling, current owner authority, compatible intentions and permission to disclose these terms to this renter.'
+              : action === 'clarify'
+                ? 'I confirmed privately that this address is a single dwelling without a separate unit.'
+                : action === 'answered'
+                  ? 'I recorded the simulated reply for this renter only.'
+                  : tab === 'approaches'
+                    ? 'I confirmed the intended recipient, permitted message and current renter permission. This is a simulation only.'
+                    : action.endsWith('_yes')
+                      ? 'I have explicit permission from this person for this specific introduction.'
+                      : action === 'confirm'
+                        ? 'I verified that both addresses refer to the same dwelling and recorded my findings.'
+                        : 'I confirm this record is accurate.'}
           </label>
           <button disabled={busy || !checked}>Save action</button>
         </>
       )}
     </form>
+  );
+}
+function Measures({ data }: { data: Dashboard }) {
+  const c = data.counts;
+  const count = (key: string) =>
+    Number(
+      data.breakdown.find(
+        (r) => r.category === 'Comparison sessions' && r.label === key
+      )?.total ?? 0
+    );
+  return (
+    <section className="pilot-measures">
+      <h2>From interest to conversation</h2>
+      <p>
+        {c.checking ?? 0} of {c.current_renters ?? 0} verified current-home
+        renters have active checks. {c.unclear ?? 0} still need dwelling
+        clarification.
+      </p>
+      <p>
+        {c.independent ?? 0} of {c.homes ?? 0} monitored homes have a compatible
+        independently registered owner.
+      </p>
+      <p>
+        {c.approaches ?? 0} pending approaches · {c.compatible ?? 0} compatible
+        cases · {c.questions ?? 0} proposal questions
+      </p>
+      <p>
+        {c.conversations ?? 0} of {c.introductions ?? 0} introduced cases
+        reached a conversation.
+      </p>
+      <h3>Private comparisons</h3>
+      <p>
+        {count('verified')} verified registrations from {count('completed')}{' '}
+        personalised comparison sessions · {c.pending ?? 0} pending verification
+      </p>
+      <p>
+        {count('unattributed')} verified registrations from the comparison page
+        without a matching completed session.
+      </p>
+      <p>
+        {count('starts')} sessions started. Scenario selections include full
+        price ({count('full')}), 5% lower ({count('lower5')}) and 10% lower (
+        {count('lower10')}).
+      </p>
+      <h3>Monitoring history</h3>
+      <p>
+        {c.pauses ?? 0} pauses · {c.withdrawals ?? 0} stops or withdrawals ·{' '}
+        {c.reactivations ?? 0} reactivations
+      </p>
+      <p>
+        Monthly cohorts count each dwelling once at each anniversary reached.
+        Private answers below may overlap and use respondents to each question
+        as the denominator.
+      </p>
+    </section>
   );
 }
 export default function Page() {
@@ -358,6 +491,15 @@ export default function Page() {
         tell('Your session has ended. Sign in again.');
         return false;
       }
+      if (r.status === 409) {
+        tell(
+          cmd.kind === 'deliver'
+            ? 'Notice blocked. Check current authority, terms, minimum occupancy, start date and prior delivery.'
+            : 'This action is no longer available. Review the latest record.'
+        );
+        refresh((n) => n + 1);
+        return false;
+      }
       if (!r.ok) throw Error();
       if (cmd.kind === 'export') {
         const url = URL.createObjectURL(await r.blob());
@@ -428,6 +570,7 @@ export default function Page() {
               </div>
             ))}
           </div>
+          <Measures data={data} />
           <details>
             <summary>Counts by route, area and outcome</summary>
             <p>
@@ -459,15 +602,30 @@ export default function Page() {
             </p>
             {data.breakdown.map((r) => (
               <p key={String(r.category) + ':' + r.label}>
-                {r.category} · {display(r.label)}: {r.total}
+                {r.category === 'conditions'
+                  ? 'Purchase considerations'
+                  : r.category === 'support'
+                    ? 'Support requested'
+                    : r.category}{' '}
+                ·{' '}
+                {r.category === 'conditions'
+                  ? purchaseConditions[
+                      r.label as keyof typeof purchaseConditions
+                    ]
+                  : r.category === 'support'
+                    ? purchaseSupport[r.label as keyof typeof purchaseSupport]
+                    : display(r.label)}{' '}
+                · {r.total}
+                {r.denominator != null ? ' of ' + r.denominator : ''}
               </p>
             ))}
           </details>
           <p>Introductions are {data.enabled ? 'enabled' : 'switched off'}.</p>
           <p>
-            All figures are synthetic. Once a review is compatible, use its
-            review ID in each participant’s private management screen. The
-            renter decides first. Revising a review requires fresh permissions.
+            Simulated pilot. Resolve the dwelling, review the terms and approve
+            disclosure in Opportunities. After the renter confirms interest and
+            grants permission, share the review ID privately with the owner for
+            a separate decision. A new review requires fresh permissions.
           </p>
           <nav className="founder-nav" aria-label="Dashboard sections">
             {tabs.options.map((t) => (
@@ -487,7 +645,14 @@ export default function Page() {
           {data.rows.map((row) => (
             <section
               className="founder-record"
-              key={String(row.id) + String(row.review_id)}
+              key={
+                String(row.id) +
+                String(row.review_id) +
+                String(row.version) +
+                String(row.delivered) +
+                String(row.response) +
+                String(row.revoked)
+              }
             >
               <dl>
                 {Object.entries(row)
@@ -498,7 +663,19 @@ export default function Page() {
                   .map(([k, v]) => (
                     <div key={k}>
                       <dt>{display(k)}</dt>
-                      <dd>{display(v)}</dd>
+                      <dd>
+                        {typeof v === 'number' &&
+                        [
+                          'requested',
+                          'delivered',
+                          'reviewed_at',
+                          'opened',
+                          'answered',
+                          'revoked',
+                        ].includes(k)
+                          ? new Date(v * 1000).toLocaleString('en-GB')
+                          : display(v)}
+                      </dd>
                     </div>
                   ))}
               </dl>

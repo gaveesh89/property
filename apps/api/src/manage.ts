@@ -107,9 +107,18 @@ export async function profile(
     .bind(row.id)
     .first<number>('granted');
   // Only return reviews already authorised by this renter. A possible match stays private.
+  const notices = await db
+    .prepare(
+      `SELECT review_id,delivered,opened,response,answered,
+   CASE WHEN opened IS NOT NULL THEN terms END terms, CASE WHEN opened IS NOT NULL THEN version END version,
+   CASE WHEN opened IS NOT NULL THEN programme_start END programme_start
+   FROM live_notices WHERE renter_id=? AND coalesce(response,'') NOT IN ('decline','timing')`
+    )
+    .bind(row.id)
+    .all();
   const approved = await db
     .prepare(
-      'SELECT review_id,version FROM case_state WHERE renter_id=? AND compatible=1 AND renter_permission=1 AND introduction_id IS NULL'
+      "SELECT review_id,version FROM live_notices WHERE renter_id=? AND response='discuss' AND renter_permission=1"
     )
     .bind(row.id)
     .all();
@@ -177,6 +186,7 @@ export async function profile(
     ),
     tasks: services.results.map((t) => t.purpose),
     approach: !!approach,
+    notices: notices.results,
     approved: approved.results,
     renter: renter.parse(prefs),
     checks,
@@ -243,13 +253,37 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
   if (!row) return new Response(null, { status: 401 });
   if (row.status === 'withdrawn' && change.kind !== 'delete')
     return new Response(null, { status: 403 });
+  if (change.kind === 'open_notice' || change.kind === 'notice_response') {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    const clause = `WHERE review_id IN (SELECT review_id FROM live_notices WHERE review_id=? AND renter_id=? AND coalesce(response,'') NOT IN ('decline','timing') AND EXISTS(SELECT 1 FROM landlord_sessions WHERE secret_hash=? AND contact_id=? AND scope='renter' AND expires_at>unixepoch()))`;
+    const args = [change.review, row.id, secret, row.id];
+    const updated =
+      change.kind === 'open_notice'
+        ? sql(
+            'UPDATE opportunity_notices SET opened=unixepoch() ' +
+              clause +
+              ' AND opened IS NULL',
+            ...args
+          )
+        : sql(
+            'UPDATE opportunity_notices SET response=?,responded=unixepoch() ' +
+              clause +
+              " AND opened IS NOT NULL AND (response IS NULL OR response='question' OR (response='discuss' AND ?='decline'))",
+            change.response,
+            ...args,
+            change.response
+          );
+    return new Response(null, {
+      status: (await updated.run()).meta.changes ? 204 : 409,
+    });
+  }
   if (
     change.kind === 'preview_permission' ||
     change.kind === 'decide_permission'
   ) {
     const renterSide = row.scope === 'renter';
     const member = renterSide ? 'renter_id' : 'landlord_id';
-    const filter = `FROM case_state t WHERE review_id=? AND compatible=1 AND introduction_id IS NULL
+    const filter = `FROM live_notices t WHERE review_id=? AND opened IS NOT NULL AND response='discuss'
       AND ${member}=? AND EXISTS(SELECT 1 FROM landlord_sessions WHERE secret_hash=? AND expires_at>unixepoch() AND scope=? AND contact_id=t.${member})
       ${renterSide ? '' : 'AND renter_permission=1'}`;
     const args = [change.review, row.id, secret, row.scope];
@@ -262,12 +296,23 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
       ).first();
       return preview ? json(preview) : new Response(null, { status: 404 });
     }
-    const saved = await sql(
+    const decision = sql(
       `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp,scope_id)
       SELECT ${member},'introduction',?,'pilot-review/'||review_id,unixepoch(),id ${filter}`,
       Number(change.granted),
       ...args
-    ).run();
+    );
+    const [saved] = await db.batch([
+      decision,
+      ...(change.granted
+        ? []
+        : [
+            sql(
+              'UPDATE opportunity_notices SET revoked=unixepoch() WHERE review_id=? AND changes()=1',
+              change.review
+            ),
+          ]),
+    ]);
     return new Response(null, { status: saved.meta.changes ? 204 : 409 });
   }
   if (change.kind === 'research') {
@@ -512,6 +557,22 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
         interestId
       )
     );
+    if (change.entry === 'comparison' && change.handoff)
+      batch.push(
+        sql(
+          'INSERT OR IGNORE INTO comparison_conversions SELECT token,unixepoch()+88200 FROM comparison_sessions WHERE token=? AND completed=1 AND expires>unixepoch() AND EXISTS(SELECT 1 FROM renter_interests WHERE id=?)',
+          await hash(change.handoff),
+          interestId
+        )
+      );
+    if (change.entry === 'comparison')
+      batch.push(
+        sql(
+          "INSERT INTO comparison_counts(event,total) SELECT 'unattributed',1 WHERE EXISTS(SELECT 1 FROM renter_interests WHERE id=?) AND NOT EXISTS(SELECT 1 FROM comparison_sessions WHERE token=? AND completed=1 AND expires>unixepoch()) ON CONFLICT(event) DO UPDATE SET total=total+1",
+          interestId,
+          change.handoff ? await hash(change.handoff) : null
+        )
+      );
     const results = await db.batch(batch);
     return new Response(null, { status: results[2].meta.changes ? 204 : 409 });
   }

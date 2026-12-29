@@ -29,15 +29,23 @@ export async function hash(value: string) {
 export async function register(
   env: RenterEnv,
   data: Renter,
-  sender = env.EMAIL
+  sender = env.EMAIL,
+  session?: string
 ) {
-  return stageRegistration(env, 'renter', data, sender);
+  return stageRegistration(
+    env,
+    'renter',
+    data,
+    sender,
+    data.buy_current?.entry === 'comparison' ? session : undefined
+  );
 }
 export async function stageRegistration(
   env: RenterEnv,
   purpose: 'renter' | 'landlord' | 'access',
   data: { email: string },
-  sender = env.EMAIL
+  sender = env.EMAIL,
+  comparison?: string
 ) {
   if (
     !data.email.endsWith('@example.com') ||
@@ -59,6 +67,12 @@ export async function stageRegistration(
       purpose
     )
     .run();
+  if (comparison)
+    await env.DB.prepare(
+      'INSERT INTO comparison_pending SELECT ?,unixepoch()+86400,token FROM comparison_sessions WHERE token=? AND completed=1 AND expires>unixepoch()'
+    )
+      .bind(tokenHash, await hash(comparison))
+      .run();
   await sender.send({
     from: env.EMAIL_FROM,
     to: data.email,
@@ -115,6 +129,21 @@ export async function verify(env: RenterEnv, proof: string) {
         id
       )
     );
+  if (r.buy_current?.entry === 'comparison') {
+    batch.push(
+      sql(
+        'INSERT OR IGNORE INTO comparison_conversions SELECT session_key,unixepoch()+88200 FROM comparison_pending WHERE proof_hash=? AND expires>unixepoch() AND EXISTS(SELECT 1 FROM renter_signup_claims WHERE claim_id=?)',
+        key,
+        id
+      ),
+      sql(
+        "INSERT INTO comparison_counts(event,total) SELECT 'unattributed',1 WHERE EXISTS(SELECT 1 FROM renter_signup_claims WHERE claim_id=?) AND NOT EXISTS(SELECT 1 FROM comparison_pending WHERE proof_hash=? AND expires>unixepoch()) ON CONFLICT(event) DO UPDATE SET total=total+1",
+        id,
+        key
+      ),
+      sql('DELETE FROM comparison_pending WHERE proof_hash=?', key)
+    );
+  }
   batch.push(sql('DELETE FROM renter_signup_claims WHERE claim_id=?', id));
   batch.push(
     sql(

@@ -5,6 +5,11 @@ test('private estimates compare engine outputs and discard all selections', asyn
   page,
 }, info) => {
   const writes = [];
+  const events = [];
+  await page.route('**/api/comparison', (r) => {
+    events.push(r.request().postDataJSON());
+    return r.fulfill({ status: 204 });
+  });
   page.on('request', (request) => {
     if (request.method() === 'POST')
       writes.push(new URL(request.url()).pathname);
@@ -42,7 +47,12 @@ test('private estimates compare engine outputs and discard all selections', asyn
   await expect(page.getByText('Your estimate is closed')).toBeVisible();
   await page.getByRole('button', { name: 'Start a fresh estimate' }).click();
   await expect(page.getByLabel('Assumed home value')).toHaveValue('500000');
-  expect(writes).toEqual([]);
+  expect(writes.every((path) => path === '/api/comparison')).toBe(true);
+  expect(events.some((e) => e.event === 'completed')).toBe(true);
+  for (const event of events) {
+    expect(Object.keys(event).sort()).toEqual(['event', 'session']);
+    expect(event.session).toMatch(/^[a-f0-9-]{36}$/);
+  }
   expect(
     await page.evaluate(() => [localStorage.length, sessionStorage.length])
   ).toEqual([0, 0]);

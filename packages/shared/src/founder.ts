@@ -4,6 +4,8 @@ import { proof } from '@stay-own/shared/renter';
 export const founderLogin = z.strictObject({ email, challenge });
 export const founderConfirm = z.strictObject({ proof, challenge });
 export const tabs = z.enum([
+  'clarify',
+  'opportunities',
   'people',
   'properties',
   'transactions',
@@ -35,6 +37,16 @@ export const checkNames = [
 export const finding = z.enum(['unknown', 'confirmed', 'incompatible']);
 export const checks = z.record(z.enum(checkNames), finding);
 export const command = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('clarify'), id, whole: z.literal(true) }),
+  z.strictObject({
+    kind: z.literal('deliver'),
+    id,
+    review: id,
+    disclosure: z.literal(true),
+    programme: z.iso.date().optional(),
+  }),
+  z.strictObject({ kind: z.literal('answered'), id, review: id }),
+  z.strictObject({ kind: z.literal('retract'), id, review: id }),
   z.strictObject({
     kind: z.literal('view'),
     tab: tabs,
@@ -68,7 +80,12 @@ export const command = z.discriminatedUnion('kind', [
       reason: stall.optional(),
     })
     .refine((x) => (x.outcome === 'stalled') === !!x.reason),
-  z.strictObject({ kind: z.literal('complete_task'), id }),
+  z.strictObject({
+    kind: z.literal('complete_task'),
+    id,
+    recipient: z.literal(true).optional(),
+    scope: z.literal(true).optional(),
+  }),
   z.strictObject({ kind: z.literal('logout') }),
 ]);
 export type Command = z.infer<typeof command>;
