@@ -10,7 +10,7 @@ import { sign } from '@stay-own/shared';
 import { registerRequest, verifyRequest } from '@stay-own/shared/renter';
 import { signedPost } from '../../../lib/check-public-form';
 
-import { changeRequest } from '@stay-own/shared/manage';
+import { changeRequest,usage } from '@stay-own/shared/manage';
 import {
   founderLogin,
   founderConfirm,
@@ -62,7 +62,7 @@ export async function POST(
 ) {
   const { operation } = await context.params;
   if (
-    (!Object.hasOwn(requests, operation) && operation !== 'founder') ||
+    (!Object.hasOwn(requests, operation) && operation !== 'founder' && operation!=='usage') ||
     process.env.RENTER_PREVIEW !== 'true'
   )
     return new Response(null, { status: 404 });
@@ -93,6 +93,13 @@ export async function POST(
       raw += decoder.decode(value, { stream: true });
     }
     const data = JSON.parse(raw + decoder.decode());
+    if (operation==='usage') {
+      const session=(await cookies()).get(sessionName)?.value;
+      const event=usage.safeParse(data);
+      if (!proof.safeParse(session).success || !event.success) return new Response(null,{status:400});
+      const result=await signedPost('/v1/usage',JSON.stringify({session,event:event.data,nonce:crypto.randomUUID()}));
+      return new Response(null,{status:result.status});
+    }
     if (operation === 'founder') {
       const session = (await cookies()).get('founder_session')?.value;
       if (!proof.safeParse(session).success)

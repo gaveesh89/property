@@ -255,7 +255,7 @@ export function TermsForm({
           I&apos;d like help working out the terms
         </button>
       </div>
-      {offer.status === 'needs_help' && <p>Help requested for this route.</p>}
+
       {message && <p role="status">{message}</p>}
     </form>
   );

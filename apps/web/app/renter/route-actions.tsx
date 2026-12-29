@@ -6,7 +6,9 @@ import { shortLabels, type Route } from '@stay-own/shared/renter';
 export function RouteActions({
   first,
   routes,
+  managed = false,
 }: {
+  managed?: boolean;
   first: Route;
   routes: Route[];
 }) {
@@ -32,7 +34,9 @@ export function RouteActions({
         <>
           <h2>Buying the home you rent</h2>
           <p>
-            <Link href="/renter/estimate">
+            <Link
+              href={managed ? '/renter/estimate#managed' : '/renter/estimate'}
+            >
               Estimate the cost of owning my home
             </Link>
           </p>

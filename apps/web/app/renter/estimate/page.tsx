@@ -1,5 +1,11 @@
 'use client';
 
+import { recordUsage } from '../../../lib/decision-usage';
+function measure(
+  event: 'estimate' | 'finish_private' | 'share' | 'revisit' | 'ask_help'
+) {
+  if (location.hash === '#managed') recordUsage({ role: 'renter', event });
+}
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import scenarios from './scenarios.json';
@@ -125,6 +131,7 @@ export default function Estimate() {
   const [finished, setFinished] = useState(false),
     [sharing, setSharing] = useState(false);
   useEffect(() => {
+    measure('estimate');
     const clear = (event: PageTransitionEvent) => {
       if (event.persisted) location.reload();
     };
@@ -140,6 +147,7 @@ export default function Estimate() {
         s.discount === d
     )!;
   function finish() {
+    measure('finish_private');
     setRate(5);
     setDeposit(90000);
     setRent(1800);
@@ -209,8 +217,8 @@ export default function Estimate() {
           November 2026 assumptions, a first-time buyer and a 25-year repayment
           mortgage. The examples include upkeep. Service charge, ground rent and
           buildings insurance are set to £0 in this fixture. Actual costs could
-          be higher. The central example assumes annual home price growth of 3.5%,
-          rent growth of 3.3%, cost growth of 2% and a 4.65% return on the
+          be higher. The central example assumes annual home price growth of
+          3.5%, rent growth of 3.3%, cost growth of 2% and a 4.65% return on the
           upfront cash retained by a renter. Annual upkeep starts at 0.5% of the
           purchase price.
         </p>
@@ -223,11 +231,20 @@ export default function Estimate() {
       </p>
       <div className="journey-actions">
         <button onClick={finish}>Keep this private</button>
-        <Link href="/manage">Revisit later through management</Link>
-        <button onClick={() => setSharing(true)}>
+        <Link onClick={() => measure('revisit')} href="/manage">
+          Revisit later through management
+        </Link>
+        <button
+          onClick={() => {
+            measure('share');
+            setSharing(true);
+          }}
+        >
           Share a landlord sign-up link myself
         </button>
-        <Link href="/manage#renter-help">Ask the team for help</Link>
+        <Link onClick={() => measure('ask_help')} href="/manage#renter-help">
+          Ask the team for help
+        </Link>
       </div>
       {sharing && (
         <p>

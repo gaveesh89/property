@@ -67,11 +67,29 @@ test('founder confirms a private link and reviews synthetic records by keyboard'
   await page.keyboard.press('Enter');
   await expect(page.getByText('needs check')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
   await page.screenshot({
     path: `test-results/founder-${info.project.name}.png`,
     fullPage: true,
   });
+  await page.getByLabel('Review action').selectOption('confirm');
+  await page
+    .getByLabel('Overlapping time windows')
+    .selectOption('incompatible');
+  await expect(page.getByLabel('Financing evidence')).toHaveValue('unknown');
+  await expect(
+    page.getByRole('button', { name: 'Save action' })
+  ).toBeDisabled();
+  await page
+    .getByText(
+      'I verified that both addresses refer to the same dwelling and recorded my findings.'
+    )
+    .click();
+  await expect(page.getByRole('button', { name: 'Save action' })).toBeEnabled();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).focus();
   await page.keyboard.press('Enter');

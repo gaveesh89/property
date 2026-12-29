@@ -73,10 +73,16 @@ export type ProposalDraft = {
 type Props = {
   occupancy?: 'vacant' | 'tenanted';
   draftRoutes?: string[];
+  onFinish?: (event: 'keep_private' | 'keep_letting') => void;
   onDraft?: (d: ProposalDraft) => void;
 };
 
-export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
+export function Comparison({
+  occupancy,
+  draftRoutes = [],
+  onFinish,
+  onDraft,
+}: Props) {
   const [raw, setRaw] = useState(seed),
     [repayment, setRepayment] = useState(false),
     [demoOccupied, occupy] = useState(true),
@@ -97,7 +103,10 @@ export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
   const a: Assumptions = { ...example, repayment };
   const errors: string[] = [];
   const visible = (k: NumericKey) =>
-    (tenanted || !['concession', 'tenantFees', 'tenantMonths', 'tenantCarrying'].includes(k)) &&
+    (tenanted ||
+      !['concession', 'tenantFees', 'tenantMonths', 'tenantCarrying'].includes(
+        k
+      )) &&
     (repayment || k !== 'mortgageYears');
   for (const [k, label, min = 0, max = 1e10, integer] of fields) {
     if (!visible(k)) continue;
@@ -327,24 +336,29 @@ export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
           </p>
           {onDraft && (
             <>
-              {draftRoutes.includes('sell_to_tenant') &&
-                tenanted && (
-                  <button
-                    onClick={() =>
-                      onDraft({
-                        route: 'sell_to_tenant',
-                        values: a.concession === 0 ? {stance:'intended_price',indicativePrice:a.value} : {
-                          stance: 'offer',
-                          unit: 'percentage',
-                          value: a.concession,
-                          figure: a.value,
-                        },
-                      })
-                    }
-                  >
-                    Draft tenant-sale terms from this scenario
-                  </button>
-                )}
+              {draftRoutes.includes('sell_to_tenant') && tenanted && (
+                <button
+                  onClick={() =>
+                    onDraft({
+                      route: 'sell_to_tenant',
+                      values:
+                        a.concession === 0
+                          ? {
+                              stance: 'intended_price',
+                              indicativePrice: a.value,
+                            }
+                          : {
+                              stance: 'offer',
+                              unit: 'percentage',
+                              value: a.concession,
+                              figure: a.value,
+                            },
+                    })
+                  }
+                >
+                  Draft tenant-sale terms from this scenario
+                </button>
+              )}
               {draftRoutes.includes('sell') && (
                 <>
                   {tenanted && (
@@ -384,6 +398,7 @@ export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
       <div className="journey-actions">
         <button
           onClick={() => {
+            onFinish?.('keep_private');
             setRaw(seed);
             setRepayment(false);
             occupy(true);
@@ -392,6 +407,19 @@ export function Comparison({ occupancy, draftRoutes = [], onDraft }: Props) {
         >
           Keep this private and finish
         </button>
+        {onFinish && (
+          <button
+            onClick={() => {
+              onFinish('keep_letting');
+              setRaw(seed);
+              setRepayment(false);
+              occupy(true);
+              finish(true);
+            }}
+          >
+            I plan to keep letting
+          </button>
+        )}
         {!onDraft && <Link href="/manage">Manage my proposed terms</Link>}
       </div>
     </section>

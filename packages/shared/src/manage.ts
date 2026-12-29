@@ -16,6 +16,44 @@ export const propertyUpdate = z
   .refine(
     (x) => x.occupancy === 'tenanted' || !x.routes.includes('sell_to_tenant')
   );
+export const usage = z.discriminatedUnion('role', [
+  z.strictObject({
+    role: z.literal('renter'),
+    event: z.enum([
+      'estimate',
+      'finish_private',
+      'share',
+      'revisit',
+      'ask_help',
+    ]),
+  }),
+  z.strictObject({
+    role: z.literal('landlord'),
+    property: z.uuid(),
+    event: z.enum([
+      'compare',
+      'direct',
+      'keep_private',
+      'keep_letting',
+      'draft',
+    ]),
+  }),
+]);
+export const source = z.enum([
+  'independent',
+  'renter_shared',
+  'landlord_invitation',
+  'founder_assisted',
+  'unknown',
+]);
+const pair = z.strictObject({
+  expected: z.number().finite().nonnegative().max(1e9),
+  actual: z.number().finite().nonnegative().max(1e9),
+});
+export const researchFigures = z.union([
+  z.strictObject({ upfront: pair, monthly: pair, months: pair }),
+  z.strictObject({ proceeds: pair, months: pair }),
+]);
 export const change = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('property'),
@@ -26,11 +64,24 @@ export const change = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('marketing'), enabled: z.boolean() }),
   z.strictObject({ kind: z.literal('approach'), granted: z.boolean() }),
   z.strictObject({ kind: z.literal('cancel_check') }),
+  z.strictObject({ kind: z.literal('preview_permission'), review: z.uuid() }),
+  z.strictObject({
+    kind: z.literal('decide_permission'),
+    review: z.uuid(),
+    granted: z.boolean(),
+  }),
   z.strictObject({
     kind: z.literal('decision_task'),
     task: z.enum(['help', 'reminder']),
     requested: z.boolean(),
   }),
+  z.strictObject({
+    kind: z.literal('research'),
+    introduction: z.uuid(),
+    figures: researchFigures.nullable(),
+  }),
+  z.strictObject({ kind: z.literal('source'), source }),
+  z.strictObject({ kind: z.literal('cancel_terms_help'), offerId: z.uuid() }),
   z.strictObject({ kind: z.literal('withdraw') }),
   z.strictObject({ kind: z.literal('delete') }),
   z.strictObject({ kind: z.literal('invite'), offerId: z.uuid() }),
