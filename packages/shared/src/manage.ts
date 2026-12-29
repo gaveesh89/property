@@ -25,6 +25,12 @@ export const change = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('preferences'), renter }),
   z.strictObject({ kind: z.literal('marketing'), enabled: z.boolean() }),
   z.strictObject({ kind: z.literal('approach'), granted: z.boolean() }),
+  z.strictObject({ kind: z.literal('cancel_check') }),
+  z.strictObject({
+    kind: z.literal('decision_task'),
+    task: z.enum(['help', 'reminder']),
+    requested: z.boolean(),
+  }),
   z.strictObject({ kind: z.literal('withdraw') }),
   z.strictObject({ kind: z.literal('delete') }),
   z.strictObject({ kind: z.literal('invite'), offerId: z.uuid() }),

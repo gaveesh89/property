@@ -49,3 +49,9 @@ An accepted introduction keeps its outcomes when either party edits their regist
 ## Phase 7 hardening
 
 Render pages per request so each document gets a fresh script nonce. The enforced content security policy limits browser connections to the site and allows the Turnstile script and frame origin. Private page responses use no-store. Production scripts exclude unsafe inline execution and eval. Keyboard checks traverse native focus order, radio groups and select elements. Hosted recovery, live delivery and assistive-technology acceptance remain launch gates for their named operators.
+
+## London pilot increment 1
+
+The revised development brief authorises a synthetic renter cost comparison. The separate Home Decision File project supplies the Python calculation engine. The generator evaluates the selected input combinations against that engine ahead of time. The browser selects the corresponding results in memory. This lets the estimate run without sending financial inputs, an address or a registration identifier to a service. The pilot uses a single clearly labelled synthetic flat and a bounded set of assumptions.
+
+Matching now requires an explicit address-check request. Existing stored addresses start with matching disabled. Cancelling a check removes pending matches and preserves route preferences. A request for help with a decision or a reminder creates a separate cancellable task for the verified renter. Neither task authorises contact with a landlord.

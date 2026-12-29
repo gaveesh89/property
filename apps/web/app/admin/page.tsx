@@ -16,7 +16,7 @@ const tabNames: Record<Tab, string> = {
   transactions: 'Potential transactions',
   possible: 'Possible matches',
   approaches: 'Landlord-approach requests',
-  help: 'Help with terms',
+  help: 'Help and reminder requests',
   new_build: 'New-build demand',
 };
 const headlines = {

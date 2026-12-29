@@ -64,7 +64,7 @@ const queries: Record<Tab, string> = {
   possible:
     transactionRows + " WHERE t.status IN ('possible_match','needs_check')",
   approaches: `SELECT f.id,c.first_name name,c.email_normalised email,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id WHERE f.completed_at IS NULL AND f.purpose='approach_landlord' AND (SELECT granted FROM consent_events WHERE purpose='approach_landlord' AND contact_id=c.id ORDER BY id DESC LIMIT 1)=1`,
-  help: `SELECT f.id,c.first_name name,c.email_normalised email,o.route,p.postcode_district district,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id JOIN landlord_offers o ON o.id=f.offer_id JOIN properties p ON p.id=o.property_id WHERE f.completed_at IS NULL AND f.purpose='help_with_terms'`,
+  help: `SELECT f.id,c.first_name name,c.email_normalised email,o.route,p.postcode_district district,f.created_at requested FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id JOIN landlord_offers o ON o.id=f.offer_id JOIN properties p ON p.id=o.property_id WHERE f.completed_at IS NULL AND f.purpose='help_with_terms' UNION ALL SELECT f.id,c.first_name,c.email_normalised,f.purpose,NULL,f.created_at FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id WHERE f.completed_at IS NULL AND f.purpose IN ('renter_decision_help','renter_reminder')`,
   new_build: `SELECT i.id,c.first_name name,c.email_normalised email,i.areas,i.timing,i.budget_band FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id WHERE i.route='new_build'`,
 };
 const totals = `SELECT
