@@ -10,6 +10,7 @@ import {
   route,
   timings,
   type Route,
+  type Renter,
 } from '@stay-own/shared/renter';
 import { Challenge } from './challenge';
 
@@ -26,10 +27,45 @@ const dateQuestion = (id: string, title: string): Step => ({
   options: timings,
 });
 
-export function RenterJourney() {
+function savedAnswers(r?: Renter): Record<string, string> {
+  if (!r) return {};
+  const a = r.address;
+  return {
+    firstName: r.firstName,
+    email: r.email,
+    first: r.firstChoice,
+    adult: 'yes',
+    privacy: 'yes',
+    marketing: r.marketing ? 'yes' : 'no',
+    postcode: r.buy_current?.postcode ?? '',
+    buyTiming: r.buy_current?.timing ?? '',
+    discussed: r.buy_current?.discussed ?? '',
+    optionsFirst: r.buy_current?.optionsFirst ? 'yes' : 'no',
+    location: r.rent_to_buy?.location ?? '',
+    rentAreas: r.rent_to_buy?.areas ?? '',
+    rentTiming: r.rent_to_buy?.timing ?? '',
+    move: r.rent_to_buy?.move ?? '',
+    buildAreas: r.new_build?.areas ?? '',
+    budget: r.new_build?.budget ?? '',
+    buildTiming: r.new_build?.timing ?? '',
+    addAddress: a ? 'yes' : 'no',
+    unit: a?.unit ?? '',
+    building: a?.building ?? '',
+    street: a?.street ?? '',
+    addressPostcode: a?.postcode ?? '',
+  };
+}
+export function RenterJourney({
+  initial,
+  onSaved,
+}: { initial?: Renter; onSaved?: () => void } = {}) {
   const router = useRouter();
-  const [selected, setSelected] = useState<Route[]>([]);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Route[]>(() =>
+    route.options.filter((r) => initial?.[r])
+  );
+  const [answers, setAnswers] = useState<Record<string, string>>(() =>
+    savedAnswers(initial)
+  );
   const [index, setIndex] = useState(0);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -107,8 +143,13 @@ export function RenterJourney() {
     steps.push({ id: 'address', title: 'What is your full address?' });
   steps.push(
     { id: 'firstName', title: 'What is your first name?' },
-    { id: 'email', title: 'What is your email address?' },
-    { id: 'consent', title: 'Register your interest' }
+    ...(!initial
+      ? [{ id: 'email', title: 'What is your email address?' }]
+      : []),
+    {
+      id: 'consent',
+      title: initial ? 'Save your preferences' : 'Register your interest',
+    }
   );
   const step = steps[index];
   const value = answers[step.id] ?? '';
@@ -198,13 +239,18 @@ export function RenterJourney() {
       return setMessage('Complete the security check before submitting.');
     setBusy(true);
     try {
-      const response = await fetch('/api/renter', {
+      const response = await fetch(initial ? '/api/change' : '/api/renter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ renter: data.data, challenge }),
+        body: JSON.stringify(
+          initial
+            ? { change: { kind: 'preferences', renter: data.data }, challenge }
+            : { renter: data.data, challenge }
+        ),
       });
-      if (response.status !== 202) throw new Error();
-      router.replace('/check-email');
+      if (response.status !== (initial ? 204 : 202)) throw new Error();
+      if (initial) onSaved?.();
+      else router.replace('/check-email');
     } catch {
       setMessage(
         'We could not submit your answers. They are still here. Complete the security check and try again.'
@@ -297,7 +343,11 @@ export function RenterJourney() {
               'marketing',
               'I would like marketing emails from Stay & Own (optional)'
             )}
-            <Challenge key={attempt} action="renter" onChange={setChallenge} />
+            <Challenge
+              key={attempt}
+              action={initial ? 'change' : 'renter'}
+              onChange={setChallenge}
+            />
             <p>
               Your landlord will only hear from us if you ask us to contact
               them.
@@ -359,7 +409,11 @@ export function RenterJourney() {
             </button>
           )}
           <button type="submit" disabled={busy}>
-            {step.id === 'consent' ? 'Register my interest' : 'Continue'}
+            {step.id === 'consent'
+              ? initial
+                ? 'Save preferences'
+                : 'Register my interest'
+              : 'Continue'}
           </button>
         </div>
       </form>

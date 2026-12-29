@@ -14,13 +14,16 @@ import {
   type RenterEnv,
 } from './renter';
 
+import { profile, manage, invitation } from './manage';
+import { change, scope } from '@stay-own/shared/manage';
 import { landlord, email, edit } from '@stay-own/shared/landlord';
 import { ownOffers, saveTerms, verifyLandlord } from './landlord';
 const schemas = {
   '/v1/renter': signedForm.extend({ renter }),
   '/v1/verify': signedForm.extend({ proof }),
   '/v1/landlord': signedForm.extend({ landlord }),
-  '/v1/access': signedForm.extend({ email }),
+  '/v1/access': signedForm.extend({ email, scope: scope.optional() }),
+  '/v1/change': signedForm.extend({ session: proof, change }),
   '/v1/terms': signedForm.extend({ session: proof, edit }),
   [formCheckPath]: signedForm,
 } as const;
@@ -63,7 +66,10 @@ async function readBody(request: Request) {
 export async function handle(request: Request, env: Env, siteverify = fetch) {
   const url = new URL(request.url);
   if (
-    !(Object.hasOwn(schemas, url.pathname) || url.pathname === '/v1/offers') ||
+    !(
+      Object.hasOwn(schemas, url.pathname) ||
+      ['/v1/offers', '/v1/profile', '/v1/invite'].includes(url.pathname)
+    ) ||
     url.search ||
     request.method !== 'POST'
   )
@@ -91,6 +97,14 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       .bind(signature, Number(timestamp) + 301)
       .run();
     if (!receipt.meta.changes) return empty(403);
+    if (url.pathname === '/v1/invite')
+      return proof.safeParse(input.proof).success
+        ? await invitation(env.DB, input.proof)
+        : empty(404);
+    if (url.pathname === '/v1/profile')
+      return proof.safeParse(input.session).success
+        ? await profile(env.DB, input.session)
+        : empty(401);
     if (url.pathname === '/v1/offers') {
       const session = proof.safeParse(input.session);
       return session.success
@@ -144,9 +158,12 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
         'landlord',
         landlord.parse(input.landlord)
       );
+    if (url.pathname === '/v1/change' && action === 'change')
+      return await manage(env, input.session, change.parse(input.change));
     if (url.pathname === '/v1/access' && action === 'access')
       return await stageRegistration(env, 'access', {
         email: email.parse(input.email),
+        ...{ scope: input.scope ?? 'landlord' },
       });
     if (url.pathname === '/v1/terms' && action === 'terms')
       return await saveTerms(env.DB, input.session, edit.parse(input.edit));

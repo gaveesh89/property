@@ -1,10 +1,12 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { shortLabels, summary, type Summary } from '@stay-own/shared/renter';
 import { Challenge } from '../renter/challenge';
 
 export default function Page() {
+  const router = useRouter();
   const [owner, setOwner] = useState<{
     property: string;
     name?: string;
@@ -32,6 +34,10 @@ export default function Page() {
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
+      if (data.role === 'management') {
+        router.replace('/manage');
+        return;
+      }
       if (data.role === 'landlord') setOwner(data);
       else setResult(summary.parse(data));
       history.replaceState(null, '', '/verify');
@@ -78,8 +84,14 @@ export default function Page() {
               preference and will contact you if that changes.
             </p>
           )}
-          <p>Next, you can keep your interest private.</p>
-          <Link href="/manage">Manage your details</Link>
+          <p>Your interest stays private.</p>
+          <Link href="/manage">Change or delete your details</Link>
+          {result.routes.includes('buy_current') && (
+            <p>
+              You can share this neutral link yourself:{' '}
+              <Link href="/landlord">Landlord registration</Link>.
+            </p>
+          )}
           <p>
             <button disabled>Home Decision File · Coming later</button>
           </p>
