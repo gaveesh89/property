@@ -48,6 +48,13 @@ export default async function Page({
   searchParams: Promise<{ route?: string; from?: string; next?: string }>;
 }) {
   const { route, from, next } = await searchParams;
+  if (route === 'help')
+    return (
+      <Register
+        helpOnly
+        entry={from === 'comparison' ? 'comparison' : 'direct'}
+      />
+    );
   if (route === 'buy_current')
     return (
       <Register
@@ -82,7 +89,7 @@ export default async function Page({
           <Link href="/renter?route=buy_current&next=checks">
             Keep me informed about this home
           </Link>{' '}
-          · <Link href="/renter?route=buy_current&next=help">Get help</Link>
+          · <Link href="/renter?route=help">Get help</Link>
         </p>
         <p>
           Already registered?{' '}

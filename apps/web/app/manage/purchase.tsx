@@ -140,6 +140,13 @@ export function Purchase({
               Save my timing
             </button>
           )}
+          {(timing ?? current.timing) === 'depends' && (
+            <p>
+              Your timing depends on the price and terms. That stays private. It
+              does not contact your landlord, share your answers, or authorise
+              an introduction.
+            </p>
+          )}
           <details>
             <summary>What matters to me (optional)</summary>
             <p>

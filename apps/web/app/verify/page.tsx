@@ -77,6 +77,10 @@ export default function Page() {
         );
         return;
       }
+      if (data.helpOnly) {
+        router.replace('/manage#renter-help');
+        return;
+      }
       if (data.routes?.includes('buy_current') && data.next) {
         router.replace(
           data.next === 'checks' ? '/manage#checks' : '/manage#renter-help'
@@ -177,7 +181,19 @@ export default function Page() {
             Get help starting a conversation
           </Link>
         </>
-      ) : result ? (
+      ) : result?.helpOnly ? (
+        <>
+          <h1>Thanks, {result.firstName}.</h1>
+          <p>
+            We&apos;ve saved your request for help. This is not a purchase
+            interest. Nothing has been sent to your landlord.
+          </p>
+          <p>
+            <Link href="/manage#renter-help">View my help request</Link>
+          </p>
+          <Link href="/manage">Change or delete your details</Link>
+        </>
+      ) : result && result.firstChoice ? (
         <>
           <h1>Thanks, {result.firstName}.</h1>
           <p>

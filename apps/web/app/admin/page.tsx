@@ -371,6 +371,10 @@ function Measures({ data }: { data: Dashboard }) {
         clarification.
       </p>
       <p>
+        {c.help_only ?? 0} help-only {c.help_only === 1 ? 'enquiry is' : 'enquiries are'}{' '}
+        saved separately from purchase demand.
+      </p>
+      <p>
         {c.independent ?? 0} of {c.homes ?? 0} monitored homes have a compatible
         independently registered owner.
       </p>

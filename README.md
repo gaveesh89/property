@@ -75,4 +75,4 @@ The illustrative five-year tenant-sale comparison used in Phase 8 is documented 
 
 ## Phase 8
 
-Increment 8.1 reconciles documentation and prepares validation. Increment 8.2 corrects the private calculators. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.
+Increment 8.1 reconciles documentation and prepares validation. Increment 8.2 corrects the private calculators. Increment 8.3 adds help-only enquiries and private conditional timing. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.

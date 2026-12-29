@@ -18,6 +18,7 @@ export interface ManagedProfile extends PurchaseProfile {
   completed?: { id: string; property: string; participated: number }[];
   pendingHelp?: string[];
   renter?: Renter;
+  helpOnly?: boolean;
   firstName?: string;
   interestIds?: Partial<Record<Route, string>>;
   tasks?: string[];

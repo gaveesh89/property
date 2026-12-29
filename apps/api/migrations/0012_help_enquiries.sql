@@ -1,0 +1,4 @@
+CREATE TABLE help_enquiries (
+  contact_id TEXT PRIMARY KEY NOT NULL REFERENCES contacts ON DELETE CASCADE,
+  created_at INTEGER NOT NULL
+);

@@ -153,7 +153,8 @@ export const renter = z
     adult: z.literal(true),
     privacy: z.literal(true),
     marketing: z.boolean(),
-    firstChoice: route,
+    firstChoice: route.optional(),
+    helpOnly: z.literal(true).optional(),
     buy_current: z
       .strictObject({
         postcode,
@@ -221,7 +222,18 @@ export const renter = z
           ['current', 'either'].includes(r.rent_to_buy?.location ?? ''))),
     'Choose an eligible home for the private check'
   )
-  .refine((r) => !!r[r.firstChoice], 'Choose a first route')
+  .refine(
+    (r) =>
+      r.helpOnly
+        ? !r.firstChoice &&
+          !r.buy_current &&
+          !r.rent_to_buy &&
+          !r.new_build &&
+          !r.address &&
+          !r.privateCheck
+        : !!r.firstChoice && !!r[r.firstChoice],
+    'Choose a first route'
+  )
   .refine(
     (r) =>
       !r.address ||
@@ -248,9 +260,10 @@ export const verifyRequest = z.strictObject({
 export const summary = z.strictObject({
   firstName: z.string(),
   routes: z.array(route),
-  firstChoice: route,
+  firstChoice: route.optional(),
   outside: z.boolean(),
   next: z.enum(['checks', 'help']).optional(),
   existing: z.boolean().optional(),
+  helpOnly: z.boolean().optional(),
 });
 export type Summary = z.infer<typeof summary>;

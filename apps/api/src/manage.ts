@@ -92,14 +92,24 @@ export async function profile(
       discussed_with_landlord: string;
       wants_options_first: number | null;
     }>();
-  if (!interests.results.length)
-    return json({ ...data, firstName: row.firstName, interestIds: {} });
   const services = await db
     .prepare(
       `SELECT purpose FROM follow_ups WHERE contact_id=? AND completed_at IS NULL AND purpose IN ('renter_decision_help','renter_reminder','approach_landlord')`
     )
     .bind(row.id)
     .all<{ purpose: string }>();
+  const helpOnly = !!(await db
+    .prepare('SELECT 1 FROM help_enquiries WHERE contact_id=?')
+    .bind(row.id)
+    .first());
+  if (!interests.results.length)
+    return json({
+      ...data,
+      firstName: row.firstName,
+      interestIds: {},
+      helpOnly,
+      tasks: services.results.map((t) => t.purpose),
+    });
   const approach = await db
     .prepare(
       "SELECT granted FROM consent_events WHERE contact_id=? AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1"
@@ -188,6 +198,7 @@ export async function profile(
     approach: !!approach,
     notices: notices.results,
     approved: approved.results,
+    helpOnly,
     renter: renter.parse(prefs),
     checks,
     conditions: JSON.parse(answers?.conditions ?? '[]'),
@@ -482,7 +493,9 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     if (route === 'buy_current') {
       batch.push(
         sql(
-          "DELETE FROM follow_ups WHERE contact_id=? AND completed_at IS NULL AND purpose IN ('renter_decision_help','renter_reminder','approach_landlord')",
+          `DELETE FROM follow_ups WHERE contact_id=? AND completed_at IS NULL AND purpose IN ('renter_decision_help','renter_reminder','approach_landlord')
+        AND NOT (purpose='renter_decision_help' AND EXISTS(SELECT 1 FROM help_enquiries WHERE contact_id=?))`,
+          row.id,
           row.id
         ),
         sql(
@@ -754,13 +767,27 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
         sql(
           'DELETE FROM follow_ups WHERE contact_id=? AND completed_at IS NULL',
           row.id
-        )
+        ),
+        sql('DELETE FROM help_enquiries WHERE contact_id=?', row.id)
       );
     }
   } else if (change.kind === 'decision_task') {
     if (row.scope !== 'renter') return new Response(null, { status: 403 });
     if (
       change.requested &&
+      change.task === 'help' &&
+      !(await sql(
+        'SELECT 1 FROM renter_interests WHERE contact_id=?',
+        row.id
+      ).first())
+    )
+      await sql(
+        'INSERT OR IGNORE INTO help_enquiries(contact_id,created_at) VALUES(?,unixepoch())',
+        row.id
+      ).run();
+    if (
+      change.requested &&
+      change.task === 'reminder' &&
       !(await sql(
         "SELECT 1 FROM renter_interests WHERE contact_id=? AND route='buy_current'",
         row.id
@@ -772,8 +799,18 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     batch.push(
       change.requested
         ? sql(
-            "INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at) SELECT ?,?,?,unixepoch() WHERE EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=? AND route='buy_current')",
+            `INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at)
+          SELECT ?,?,?,unixepoch() WHERE EXISTS(
+            SELECT 1 FROM contacts WHERE id=? AND (
+              (?='renter_reminder' AND EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=? AND route='buy_current'))
+              OR (?='renter_decision_help' AND EXISTS(SELECT 1 FROM contacts WHERE id=?))
+            )
+          )`,
             crypto.randomUUID(),
+            row.id,
+            purpose,
+            row.id,
+            purpose,
             row.id,
             purpose,
             row.id
