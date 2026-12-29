@@ -1,4 +1,5 @@
 'use client';
+import { LocalInbox, useLocalInbox } from '../local-inbox';
 import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import {
   checkNames,
@@ -409,6 +410,7 @@ function Measures({ data }: { data: Dashboard }) {
   );
 }
 export default function Page() {
+  const inbox = useLocalInbox();
   const [data, setData] = useState<Dashboard | null>(),
     [tab, setTab] = useState<Tab>('people'),
     [page, setPage] = useState(0),
@@ -461,6 +463,7 @@ export default function Page() {
         confirming ? { proof: proof.current, challenge } : { email, challenge }
       );
       if (!r.ok) throw Error();
+      if (!confirming && await inbox.receive(r)) return;
       if (confirming) {
         proof.current = '';
         setConfirming(false);
@@ -531,6 +534,14 @@ export default function Page() {
     setPage(n);
     tell('');
   }
+  if (inbox.letter) return (
+    <LocalInbox letter={inbox.letter} founder={(token) => {
+      proof.current = token;
+      setConfirming(true);
+      tell('');
+      inbox.clear();
+    }} />
+  );
   return (
     <article className="article founder">
       <h1>Founder dashboard</h1>

@@ -104,3 +104,13 @@ Migration 0010 records update choices by contact and interest, separately from m
 - Use a simulated in-account notice. Require fresh occupancy and interest confirmation before showing reviewed terms. Discussion and introduction permission are separate choices. Check both permissions and current terms again before simulation. Use self-reported occupancy only when the terms allow prior residence. Programme-only terms need an actual programme start date.
 - Count a comparison session with a random page identifier held in memory. A valid personalised result counts as completion. Count explicit scenario selections once per session. The 30-minute handoff can link a pending registration through its 24-hour verification window. Count verified conversions once per linked session and show unmatched comparison registrations separately. Keep figures and address details out of these events.
 - Use the first activation month for dwelling cohorts and include only homes old enough for each anniversary. Preserve historical pause, stop and reactivation counts when active demand changes. Treat all local evidence as synthetic.
+
+## Local testing inbox
+
+The loopback pilot shows one fresh test email inline after registration or sign-in. The user opens it and confirms the normal single-use link. The browser keeps the letter in page memory only. Reloading may require requesting another link. No shared list or user-supplied message lookup is available through the app.
+
+The app requires both preview flags, exact local web and Worker origins, no Vercel environment and a synthetic recipient. The Worker marks test mail with the signed request nonce only under the local test widget conditions. The web server matches this marker, recipient, subject, worker and expected local link before showing anything. If Explorer is unavailable or the message cannot be matched, the usual email instructions remain. This convenience assumes a private development computer. Keep both servers bound to loopback and never tunnel them publicly.
+
+## Review handover
+
+Use AGENTS.md for stable working instructions and docs/PROJECT_STATUS.md for the evolving implementation map, evidence, unresolved findings and review walkthrough. The README points to both. Preserve the original renter proposal as historical context. The three recent product review findings remain open for founder discussion.

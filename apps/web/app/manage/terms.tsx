@@ -73,9 +73,10 @@ export function TermsForm({
       'help';
     let edit: Edit = { intent: 'help', offerId: offer.id };
     if (!help) {
-      const entries = Object.fromEntries(
-        new FormData(e.currentTarget).entries()
-      );
+      const data = new FormData(e.currentTarget);
+      // The widget adds a hidden field. Its token travels separately as challenge.
+      data.delete('cf-turnstile-response');
+      const entries = Object.fromEntries(data.entries());
       const fields: Record<string, unknown> = { ...entries };
       for (const key of ['value', 'figure', 'months', 'decisionMonths'])
         if (key in fields) fields[key] = Number(fields[key]);

@@ -1,4 +1,5 @@
 'use client';
+import { LocalInbox, useLocalInbox } from '../local-inbox';
 import { useState, useEffect } from 'react';
 import { recordUsage } from '../../lib/decision-usage';
 import Link from 'next/link';
@@ -20,6 +21,7 @@ async function fetchProfile(): Promise<ManagedProfile | null> {
   return r.json();
 }
 export default function Page() {
+  const inbox = useLocalInbox();
   const [profile, setProfile] = useState<ManagedProfile | null>(null),
     [scope, setScope] = useState('renter');
   const [comparing, setComparing] = useState(false);
@@ -82,6 +84,7 @@ export default function Page() {
         body: JSON.stringify({ email, challenge, scope }),
       });
       if (res.status !== 202) throw Error();
+      if (await inbox.receive(res)) return;
       setMessage('Check your email for the link. It lasts 30 minutes.');
     } catch {
       setMessage('We could not request the link. Please try again.');
@@ -101,6 +104,7 @@ export default function Page() {
         event: comparing ? 'compare' : 'direct',
       });
   }, [propertyId, comparing]);
+  if (inbox.letter) return <LocalInbox letter={inbox.letter} access />;
   return (
     <article className="article journey">
       {profile?.scope === 'renter' && profile.status === 'active' ? (

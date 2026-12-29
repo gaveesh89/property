@@ -1,10 +1,23 @@
 # Stay & Own
 
+Stay & Own is a local London pilot for renters and landlords to explore a possible purchase privately. A founder reviews matching homes and records permission before a simulated introduction.
+
+**Start here for a full review** · [Project status, rationale and known gaps](docs/PROJECT_STATUS.md) · [Agent instructions](AGENTS.md) · [Pending founder decisions](docs/PENDING_DETAILS.md)
+
 ## Local review
 
 Use Node.js 24 and pnpm 10.34.9. From the repository root, run `pnpm install --frozen-lockfile` and `pnpm dev`. Visit http://localhost:3000.
 
-Phase 1 includes the landing page, two informational role pages and the four trust pages. The founder can supply outstanding information after the build using [the pending details list](docs/PENDING_DETAILS.md).
+This starts the UI. Interactive verification also requires the local Worker and synthetic configuration below. Older phase headings describe how the pilot was built.
+
+### Inline testing inbox
+
+Use a private loopback setup with fictional participants only. Copy the example files described under Phase 2 if local settings do not already exist. Keep the shared signing secret and local configuration out of Git.
+
+- Web settings in `apps/web/.env.local` require `RENTER_PREVIEW=true`, `LOCAL_SYNTHETIC_PREVIEW=true`, `WORKER_ORIGIN=http://127.0.0.1:8787` and the local Turnstile test site key.
+- Worker settings in `apps/api/.dev.vars` require `WEB_ORIGIN=http://127.0.0.1:3000`, `TURNSTILE_HOSTNAME=127.0.0.1`, the corresponding Turnstile test secret, a synthetic sender and a synthetic founder allow-list. Use the passing test pair for the local test response expected in `apps/api/src/index.ts`. Keep `INTRODUCTIONS_ENABLED=false`.
+- Apply `pnpm --filter api migrate:local`. Run `pnpm --filter api exec wrangler dev --local --ip 127.0.0.1 --port 8787` and `pnpm --filter web dev --hostname 127.0.0.1 --port 3000` in separate terminals. Use the same local persistence directory for migrations and the Worker.
+- Open http://127.0.0.1:3000 using the numeric host. Try `/renter`, `/landlord`, `/manage` or `/admin`. Open the inline email and confirm. If it is unavailable, check the local Worker email viewer and configuration. Never expose either server publicly.
 
 ## Checks
 
@@ -48,7 +61,7 @@ Use the [operations runbook](docs/RUNBOOK.md) for setup, recovery, deletion and 
 
 ## London pilot renter increment
 
-Open `/renter/estimate` to review the synthetic comparison directly. After verification, a renter can explore each selected route from their confirmation or management page. The preview uses precomputed results from the existing Home Decision File model. To regenerate them, run `scripts/build-renter-scenarios.py` from this repository with the external calculator’s Python environment. Neither repository needs a running calculator server. Apply the local migrations before using address checks or follow-up requests.
+Open `/renter/estimate` to review the synthetic comparison directly. After verification, a renter can explore each selected route from their confirmation or management page. The current calculator runs in the browser. The precomputed Home Decision File examples are regression fixtures. To regenerate those fixtures, run `scripts/build-renter-scenarios.py` from this repository with the external calculator’s Python environment. Neither repository needs a running calculator server. Apply the local migrations before using address checks or follow-up requests.
 
 ## Landlord keep-versus-sell comparison
 
