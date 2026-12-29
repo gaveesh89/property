@@ -7,9 +7,6 @@ import { formCheckPath, publicForm, signedForm, sign, signingInput } from '@stay
 export async function checkPublicForm(input: unknown, clientIp: string) {
   const form = publicForm.safeParse(input);
   if (!form.success || !isIP(clientIp)) return false;
-  const url = new URL(formCheckPath, process.env.WORKER_ORIGIN);
-  const local = process.env.NODE_ENV !== 'production' && url.hostname === '127.0.0.1';
-  if (url.protocol !== 'https:' && !local) throw new Error('Invalid Worker configuration');
   const secret = process.env.WORKER_HMAC_SECRET ?? '';
   const { email, action, token } = form.data;
   const body = JSON.stringify(signedForm.parse({
@@ -17,13 +14,20 @@ export async function checkPublicForm(input: unknown, clientIp: string) {
     ipKey: await sign(secret, 'ip:' + clientIp),
     emailKey: await sign(secret, 'email:' + email)
   }));
+  return (await signedPost(formCheckPath,body)).status === 204;
+}
+export async function signedPost(path: string, body: string) {
+  const url = new URL(path, process.env.WORKER_ORIGIN);
+  const local = process.env.NODE_ENV !== 'production' && url.hostname === '127.0.0.1';
+  if (url.protocol !== 'https:' && !local) throw new Error('Invalid Worker configuration');
+  const secret = process.env.WORKER_HMAC_SECRET ?? '';
   const timestamp = Math.floor(Date.now() / 1000).toString();
-  const response = await fetch(url, {
+  return fetch(url, {
     method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
     headers: {
       'Content-Type': 'application/json', 'X-Timestamp': timestamp,
-      'X-Signature': await sign(secret, signingInput(timestamp, body))
+      'X-Signature': await sign(secret, signingInput(timestamp, body,path))
     }, body
   });
-  return response.status === 204;
+
 }

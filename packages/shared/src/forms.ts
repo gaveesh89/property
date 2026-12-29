@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const formCheckPath = '/v1/form-check';
-export const formAction = z.enum(['renter', 'landlord']);
+export const formAction = z.enum(['renter', 'landlord', 'verify']);
 export const publicForm = z.strictObject({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   token: z.string().min(1).max(2048),
@@ -22,8 +22,8 @@ export async function sign(secret: string, message: string) {
   const bytes = await crypto.subtle.sign('HMAC', await hmacKey(secret), utf8.encode(message));
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
 }
-export function signingInput(timestamp: string, body: string) {
-  return ['POST', formCheckPath, timestamp, body].join('\n');
+export function signingInput(timestamp: string, body: string, path = formCheckPath) {
+  return ['POST', path, timestamp, body].join('\n');
 }
 export async function validSignature(secret: string, signature: string, message: string) {
   if (!digest.safeParse(signature).success) return false;
