@@ -2,13 +2,15 @@
 
 Stay & Own is a local London pilot for renters and landlords to explore a possible purchase privately. A founder reviews matching homes and records permission before a simulated introduction.
 
-**Start here for a full review** · [Project status, rationale and known gaps](docs/PROJECT_STATUS.md) · [Agent instructions](AGENTS.md) · [Pending founder decisions](docs/PENDING_DETAILS.md)
+The current stage is Phase 8: document the commercial and financial position, then validate it before expanding the platform. Application behaviour remains the synthetic pilot. Live participation, payments and external communications stay off.
+
+**Start here for a full review** · [Project status, rationale and known gaps](docs/PROJECT_STATUS.md) · [Current product specification](docs/PRODUCT_SPEC.md) · [Agent instructions](AGENTS.md) · [Commercial model](docs/COMMERCIAL_MODEL.md) · [Financial models](docs/FINANCIAL_MODELS.md) · [Validation plan](docs/VALIDATION_PLAN.md) · [Pending founder decisions](docs/PENDING_DETAILS.md)
 
 ## Local review
 
 Use Node.js 24 and pnpm 10.34.9. From the repository root, run `pnpm install --frozen-lockfile` and `pnpm dev`. Visit http://localhost:3000.
 
-This starts the UI. Interactive verification also requires the local Worker and synthetic configuration below. Older phase headings describe how the pilot was built.
+This starts the UI. Interactive verification also requires the local Worker and synthetic configuration below. Older phase headings in this README describe how the pilot was built. They are setup notes, not the current product stage.
 
 ### Inline testing inbox
 
@@ -66,3 +68,9 @@ Open `/renter/estimate` to review the synthetic comparison directly. After verif
 ## Landlord keep-versus-sell comparison
 
 Open `/landlord/compare` to try the synthetic example. In landlord management, choose the property and select **Compare keeping and selling this property** to use its occupancy and eligible proposal routes. Change the completion month, mortgage, costs and reinvestment assumptions to compare year-one income with five- and ten-year wealth. Drafting terms copies only the selected proposal fields into the private terms form. Save explicitly to record a version. Apply local migrations before saving proposals.
+
+The illustrative five-year tenant-sale comparison used in Phase 8 is documented in [FINANCIAL_MODELS.md](docs/FINANCIAL_MODELS.md). It is not a default calculator example and it is not a fee.
+
+## Phase 8
+
+Increment 8.1 reconciles documentation and prepares validation. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.

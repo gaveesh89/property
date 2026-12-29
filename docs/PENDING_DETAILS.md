@@ -26,3 +26,15 @@ Use this list during the final founder review. Tick an item when its answer has 
 
 - Supply the staffed reply target for help requests when known. Until then the private management screen gives no promised response time.
 - Confirm the founder’s operating mailbox, the participant permission wording and the completed-case research wording before any live use.
+
+### Phase 8 commercial validation
+
+These questions stay open. Increment 8.1 records them and does not answer them.
+
+| Done | Founder input | Until supplied |
+| --- | --- | --- |
+| ☐ | Confirm that landlord-funded transactions remain a hypothesis and that no fee, payer or success price will be published during Phase 8. | Keep “Joining is free”. |
+| ☐ | After research and professional review, decide whether any later charge exists, who pays, and when disclosure is required. | Do not add payments or fee copy. |
+| ☐ | Commission professional review of the renter and landlord models, including tax, valuation and mortgage limits, before any public use of break-even figures. | Treat calculator outputs and the £12,060 illustration as unvalidated. |
+| ☐ | Approve the interview plan and who may contact research participants. Product outreach remains off. | Research stays outside the application. |
+| ☐ | Confirm that Increment 8.4 keeps introductions in Simulation and that Live remains unavailable. | Simulated introductions only. |
