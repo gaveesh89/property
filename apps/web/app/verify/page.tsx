@@ -109,7 +109,8 @@ export default function Page() {
             <span aria-hidden="true">→</span>
           </Link>
           <p>
-            <Link href="/">I’m happy to leave it here</Link>
+            <Link href="/">I’m happy to leave it here</Link> ·{' '}
+            <Link href="/manage">View my dashboard</Link>
           </p>
           <p>
             <Link href="/manage#interest">
@@ -130,6 +131,9 @@ export default function Page() {
             landlord.
           </p>
           {result.outside && <p>We are not operating in your area yet.</p>}
+          <p>
+            <Link href="/manage">View my dashboard</Link>
+          </p>
           <RouteActions first={result.firstChoice} routes={result.routes} />
           <Link href="/manage">Change or delete your details</Link>
         </>

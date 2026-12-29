@@ -1,15 +1,13 @@
 'use client';
-import Link from 'next/link';
 import { PropertyJourney } from '../landlord/journey';
 import { useEffect, useRef, useState } from 'react';
-import { choices, type Renter } from '@stay-own/shared/renter';
+import { type Renter } from '@stay-own/shared/renter';
 import { type Offer } from '@stay-own/shared/landlord';
 import { source, type Change } from '@stay-own/shared/manage';
 import { Challenge } from '../renter/challenge';
-import { RouteActions } from '../renter/route-actions';
-import { route } from '@stay-own/shared/renter';
-import { RenterJourney } from '../renter/journey';
-import { Purchase, type PurchaseProfile } from './purchase';
+import type { Route } from '@stay-own/shared/renter';
+import { Dashboard } from './dashboard';
+import type { PurchaseProfile } from './purchase';
 export interface ManagedProfile extends PurchaseProfile {
   scope: 'renter' | 'landlord';
   status: string;
@@ -19,6 +17,11 @@ export interface ManagedProfile extends PurchaseProfile {
   completed?: { id: string; property: string; participated: number }[];
   pendingHelp?: string[];
   renter?: Renter;
+  firstName?: string;
+  interestIds?: Partial<Record<Route, string>>;
+  tasks?: string[];
+  approach?: boolean;
+  approved?: { review_id: string; version: number }[];
 }
 export function Account({
   profile,
@@ -42,8 +45,6 @@ export function Account({
     version: number;
     granted: number;
   }>();
-  const [approach, setApproach] = useState(false),
-    [permission, setPermission] = useState(false);
   const [edit, setEdit] = useState(false),
     [confirm, setConfirm] = useState<'withdraw' | 'delete'>(),
     [challenge, setChallenge] = useState(''),
@@ -51,6 +52,13 @@ export function Account({
     [message, notify] = useState(''),
     [link, setLink] = useState(''),
     [busy, setBusy] = useState(false);
+  const review = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (preview && review.current) {
+      review.current.open = true;
+      review.current.scrollIntoView();
+    }
+  }, [preview]);
   const notice = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (message && !busy) notice.current?.scrollIntoView({ block: 'nearest' });
@@ -60,6 +68,7 @@ export function Account({
       notify('Complete the security check first.');
       return;
     }
+    notify('');
     setBusy(true);
     try {
       const res = await fetch('/api/change', {
@@ -92,33 +101,38 @@ export function Account({
       } else {
         setLink('');
         notify(
-          data.kind === 'activate_checks'
-            ? 'Free checks are active. Only authorised opportunities can trigger a simulated alert. Your landlord hasn’t been contacted.'
-            : data.kind === 'renew_checks'
-              ? 'Your occupancy and interest are confirmed for another 12 months.'
-              : data.kind === 'purchase_timing'
-                ? 'Timing saved. Confirm separately below if you want to renew checks.'
-                : data.kind === 'purchase_answers'
-                  ? 'Your private answers have been saved.'
-                  : data.kind === 'cancel_check'
-                    ? 'Your private address check has been cancelled. Your route preferences are saved.'
-                    : data.kind === 'decision_task'
-                      ? data.requested
-                        ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
-                        : 'Your request is cancelled.'
-                      : data.kind === 'revoke'
-                        ? 'Links for this property have been revoked.'
-                        : data.kind === 'approach'
-                          ? data.granted
-                            ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
-                            : 'Your permission to approach your landlord has been withdrawn.'
-                          : 'Your preference has been saved.'
+          data.kind === 'withdraw_interest'
+            ? 'This interest was withdrawn. Your other interests are unchanged.'
+            : data.kind === 'change_home'
+              ? 'Postcode saved. Checks are off until you confirm your home again.'
+              : data.kind === 'save_search'
+                ? 'Your search preferences are saved.'
+                : data.kind === 'move_date'
+                  ? 'Move-in date updated. Your confirmation deadline is unchanged.'
+                  : data.kind === 'activate_checks'
+                    ? 'Free checks are active. Only authorised opportunities can trigger a simulated alert. Your landlord hasn’t been contacted.'
+                    : data.kind === 'renew_checks'
+                      ? 'Your occupancy and interest are confirmed for another 12 months.'
+                      : data.kind === 'purchase_timing'
+                        ? 'Timing saved. Confirm separately below if you want to renew checks.'
+                        : data.kind === 'purchase_answers'
+                          ? 'Your private answers have been saved.'
+                          : data.kind === 'cancel_check'
+                            ? 'Your private address check has been cancelled. Your route preferences are saved.'
+                            : data.kind === 'decision_task'
+                              ? data.requested
+                                ? 'Your request has been recorded for the team. Nothing has been sent to your landlord.'
+                                : 'Your request is cancelled.'
+                              : data.kind === 'revoke'
+                                ? 'Links for this property have been revoked.'
+                                : data.kind === 'approach'
+                                  ? data.granted
+                                    ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
+                                    : 'Your permission to approach your landlord has been withdrawn.'
+                                  : 'Your preference has been saved.'
         );
       }
-      if (data.kind === 'approach') {
-        setApproach(false);
-        setPermission(false);
-      }
+      setPreview(undefined);
       await reload();
     } catch {
       if (
@@ -135,22 +149,6 @@ export function Account({
       retry((n) => n + 1);
     }
   }
-  const r = profile.renter;
-  if (edit && r)
-    return (
-      <>
-        <button onClick={() => setEdit(false)}>Cancel editing</button>
-        <RenterJourney
-          initial={r}
-          onSaved={() => {
-            setEdit(false);
-            reload()
-              .then(() => notify('Your preferences have been saved.'))
-              .catch(() => notify('Reload to see your saved preferences.'));
-          }}
-        />
-      </>
-    );
   if (edit && active)
     return (
       <>
@@ -185,19 +183,9 @@ export function Account({
       )}
       {profile.status === 'active' ? (
         <>
-          {r &&
-            (r.buy_current ||
-              ['current', 'either'].includes(
-                r.rent_to_buy?.location ?? ''
-              )) && (
-              <Purchase
-                key={profile.checks?.revision ?? 0}
-                profile={profile}
-                renter={r}
-                busy={busy}
-                change={change}
-              />
-            )}
+          {profile.scope === 'renter' && (
+            <Dashboard profile={profile} busy={busy} change={change} />
+          )}
           {profile.completed?.map((item) => (
             <details key={item.id}>
               <summary>Optional pilot research for {item.property}</summary>
@@ -301,7 +289,7 @@ export function Account({
               </select>
             </label>
           </details>
-          {profile.responseTarget && (
+          {profile.scope === 'landlord' && profile.responseTarget && (
             <p>
               Founder reply target for help requests: {profile.responseTarget}
             </p>
@@ -316,7 +304,7 @@ export function Account({
               Cancel my request for help with these terms
             </button>
           )}
-          <details>
+          <details ref={review} id="review">
             <summary>Review a private introduction request</summary>
             <p>
               Enter the review code supplied by the pilot founder for this
@@ -399,137 +387,6 @@ export function Account({
               </section>
             )}
           </details>
-          {r && (
-            <>
-              <h2>Your renter preferences</h2>
-              <p>Your first choice: {choices[r.firstChoice]}</p>
-              <button onClick={() => setEdit(true)}>
-                View or edit your answers
-              </button>
-              <RouteActions
-                managed
-                key={r.firstChoice}
-                first={r.firstChoice}
-                routes={route.options.filter((route) => r[route])}
-              />
-              {r.privateCheck && !profile.checks && (
-                <button
-                  disabled={busy}
-                  onClick={() => change({ kind: 'cancel_check' })}
-                >
-                  Cancel my private address check
-                </button>
-              )}
-              <section id="renter-help">
-                <h2>Help with my decision</h2>
-                <p>
-                  This saves a request for the team to reply to you. No message
-                  goes to your landlord.
-                </p>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    change({
-                      kind: 'decision_task',
-                      task: 'help',
-                      requested: true,
-                    })
-                  }
-                >
-                  Request help for myself
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    change({
-                      kind: 'decision_task',
-                      task: 'help',
-                      requested: false,
-                    })
-                  }
-                >
-                  Cancel my help request
-                </button>
-                <p>
-                  You can separately request a reminder to revisit your
-                  estimate. The pilot records the request for review.
-                </p>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    change({
-                      kind: 'decision_task',
-                      task: 'reminder',
-                      requested: true,
-                    })
-                  }
-                >
-                  Request a reminder
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    change({
-                      kind: 'decision_task',
-                      task: 'reminder',
-                      requested: false,
-                    })
-                  }
-                >
-                  Cancel my reminder
-                </button>
-              </section>
-              {r.buy_current && (
-                <section>
-                  <button onClick={() => setApproach((v) => !v)}>
-                    Ask Stay &amp; Own to help approach my landlord
-                  </button>
-                  {approach && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (permission)
-                          void change({ kind: 'approach', granted: true });
-                      }}
-                    >
-                      <p>
-                        We will review your request and follow up with you about
-                        the next step.
-                      </p>
-                      <label className="answer">
-                        <input
-                          type="checkbox"
-                          required
-                          checked={permission}
-                          onChange={(e) => setPermission(e.target.checked)}
-                        />
-                        I ask Stay &amp; Own to help approach my landlord.
-                      </label>
-                      <button disabled={busy || !permission}>
-                        Save my request
-                      </button>{' '}
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          change({ kind: 'approach', granted: false })
-                        }
-                      >
-                        Withdraw this permission
-                      </button>
-                    </form>
-                  )}
-                </section>
-              )}
-              {r.buy_current && (
-                <p>
-                  Your interest stays private. To share a neutral invitation
-                  yourself, copy the{' '}
-                  <Link href="/landlord">landlord registration link</Link>.
-                </p>
-              )}
-            </>
-          )}
           {active && (
             <>
               <button onClick={() => setEdit(true)}>
@@ -562,7 +419,7 @@ export function Account({
               )}
             </>
           )}
-          <h2>Email preferences</h2>
+          <h2 id="account">Email preferences</h2>
           <p>Marketing emails are {profile.marketing ? 'on' : 'off'}.</p>
           <button
             disabled={busy}
@@ -580,9 +437,9 @@ export function Account({
       )}
       <h2>Your registration</h2>
       <p>
-        Withdrawal stops follow-up and disables invitations. Deletion removes
-        your personal details for this email across renter and landlord
-        registrations.
+        Withdrawal stops all renter and landlord follow-up, checks and
+        invitations for this email. Deletion removes your personal details for
+        this email across renter and landlord registrations.
       </p>
 
       {confirm ? (
@@ -601,7 +458,7 @@ export function Account({
         <div className="journey-actions">
           {profile.status === 'active' && (
             <button onClick={() => setConfirm('withdraw')}>
-              Withdraw interest
+              Withdraw all interests
             </button>
           )}
           <button onClick={() => setConfirm('delete')}>

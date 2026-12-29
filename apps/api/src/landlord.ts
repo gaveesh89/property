@@ -23,7 +23,9 @@ export async function verifyLandlord(
       ? 'renter'
       : 'landlord';
   const membership =
-    scope === 'renter' ? 'renter_interests' : 'landlord_offers';
+    scope === 'renter'
+      ? "(SELECT contact_id FROM renter_interests UNION SELECT contact_id FROM registration_sources WHERE role='renter')"
+      : 'landlord_offers';
   const credential = hex(crypto.getRandomValues(new Uint8Array(32)));
   const active =
     "SELECT id FROM contacts WHERE email_normalised=? AND status='active'";

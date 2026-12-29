@@ -15,7 +15,7 @@ export function Register({
   entry: 'direct' | 'comparison';
   next?: 'checks' | 'help';
 }) {
-  const [profile, setProfile] = useState<Renter | null>();
+  const [profile, setProfile] = useState<Partial<Renter> | null>();
   const [challenge, setChallenge] = useState('');
   const [attempt, retry] = useState(0);
   const [message, tell] = useState('');
@@ -29,9 +29,13 @@ export function Register({
   useEffect(() => {
     let current = true;
     fetch('/api/profile', { cache: 'no-store' })
-      .then(async (response) =>
-        response.ok ? (await response.json()).renter : null
-      )
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const data = await response.json();
+        return data.scope === 'renter' && data.status === 'active'
+          ? (data.renter ?? {})
+          : null;
+      })
       .then((value) => {
         if (current) setProfile(value ?? null);
       })
