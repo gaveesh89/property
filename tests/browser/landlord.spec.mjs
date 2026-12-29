@@ -10,7 +10,7 @@ test('landlord registers before terms and returns to complete them by keyboard',
     (r) =>
       r.fulfill({
         contentType: 'application/javascript',
-        body: "window.turnstile={render:(el,opts)=>{opts.callback('synthetic');return 'widget'},remove:()=>{}};",
+        body: "window.turnstile={render:(el,opts)=>{const input=document.createElement('input');input.type='hidden';input.name='cf-turnstile-response';input.value='synthetic';el.appendChild(input);opts.callback('synthetic');return 'widget'},remove:()=>{}};",
       })
   );
   let registered, edit;

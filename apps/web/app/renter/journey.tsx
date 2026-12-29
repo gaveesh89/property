@@ -1,4 +1,5 @@
 'use client';
+import { LocalInbox, useLocalInbox } from '../local-inbox';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -14,6 +15,7 @@ export function RenterJourney({
   start: Kind;
   draft?: Pick<Renter, Kind>;
 }) {
+  const inbox = useLocalInbox();
   const router = useRouter();
   const [profile, load] = useState<ManagedProfile | null>();
   const [saved, receipt] = useState<Pick<Renter, Kind>>();
@@ -74,7 +76,7 @@ export function RenterJourney({
       if (profile) {
         receipt(action.search);
         window.scrollTo(0, 0);
-      } else router.push('/check-email');
+      } else if (!(await inbox.receive(res))) router.push('/check-email');
     } catch {
       tell(
         'Your preferences could not be saved. Check your details or reopen your dashboard to try again.'
@@ -85,6 +87,7 @@ export function RenterJourney({
       setBusy(false);
     }
   }
+  if (inbox.letter) return <LocalInbox letter={inbox.letter} />;
   return (
     <article className="article journey">
       <Link className="back" href={profile ? '/manage' : '/renter'}>

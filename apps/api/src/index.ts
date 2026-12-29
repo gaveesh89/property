@@ -167,13 +167,31 @@ export async function handle(request: Request, env: Env, siteverify = fetch) {
       success?: boolean;
       action?: string;
       hostname?: string;
+      metadata?: { result_with_testing_key?: boolean };
     }>();
-    if (
-      result.success !== true ||
-      result.action !== action ||
-      result.hostname !== env.TURNSTILE_HOSTNAME
-    )
+    // Official test keys return example.com and omit the widget action.
+    // Accept that response only for the explicitly configured loopback preview.
+    const localWidget = url.protocol === 'http:' && url.hostname === '127.0.0.1' &&
+      env.WEB_ORIGIN === 'http://127.0.0.1:3000' && env.TURNSTILE_HOSTNAME === '127.0.0.1' &&
+      env.TURNSTILE_SECRET === '1x0000000000000000000000000000000AA' &&
+      result.metadata?.result_with_testing_key === true && result.hostname === 'example.com' &&
+      result.action === undefined;
+    if (result.success !== true ||
+      (!localWidget && (result.action !== action || result.hostname !== env.TURNSTILE_HOSTNAME)))
       return empty(403);
+    // Correlate only synthetic loopback mail with this signed request.
+    if (localWidget && env.EMAIL && typeof input.nonce === 'string') {
+      const sender = env.EMAIL;
+      env = {
+        ...env,
+        EMAIL: {
+          send: message => sender.send({
+            ...message,
+            text: message.text + '\n\nLocal request ' + input.nonce,
+          }),
+        },
+      };
+    }
     if (url.pathname === '/v1/founder_login' && action === 'founder_login')
       return await login(env, email.parse(input.email));
     if (url.pathname === '/v1/founder_confirm' && action === 'founder_confirm')

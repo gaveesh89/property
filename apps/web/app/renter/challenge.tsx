@@ -42,6 +42,8 @@ export function Challenge({
       {key && (
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          // Multiple widgets can mount while the shared script is loading.
+          onLoad={() => setReady(true)}
           onReady={() => setReady(true)}
           onError={() => setFailed(true)}
         />

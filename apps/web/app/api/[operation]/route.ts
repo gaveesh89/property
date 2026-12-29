@@ -1,3 +1,4 @@
+import { localInbox } from '../../../lib/local-inbox';
 import { cookies } from 'next/headers';
 import {
   landlordRequest,
@@ -66,8 +67,13 @@ export async function POST(
     process.env.RENTER_PREVIEW !== 'true'
   )
     return new Response(null, { status: 404 });
+  const origin = req.headers.get('origin');
+  // Next start can canonicalise a loopback request URL to localhost.
+  const numericLoopback = process.env.LOCAL_SYNTHETIC_PREVIEW === 'true' &&
+    !process.env.VERCEL && origin === 'http://127.0.0.1:3000' &&
+    req.headers.get('host') === '127.0.0.1:3000' && new URL(req.url).origin === 'http://localhost:3000';
   if (
-    req.headers.get('origin') !== new URL(req.url).origin ||
+    (origin !== new URL(req.url).origin && !numericLoopback) ||
     !req.headers.get('content-type')?.startsWith('application/json')
   )
     return new Response(null, { status: 403 });
@@ -173,6 +179,10 @@ export async function POST(
       session,
     };
     const response = await signedPost('/v1/' + operation, JSON.stringify(body));
+    if (email && response.status === 202) {
+      const letter = await localInbox(req, operation, email, body.nonce);
+      if (letter) return letter;
+    }
     if (operation === 'founder_confirm' && response.ok) {
       const data = await response.json();
       (await cookies()).set('founder_session', proof.parse(data.session), {

@@ -18,7 +18,11 @@ export async function checkPublicForm(input: unknown, clientIp: string) {
 }
 export async function signedPost(path: string, body: string) {
   const url = new URL(path, process.env.WORKER_ORIGIN);
-  const local = process.env.NODE_ENV !== 'production' && url.hostname === '127.0.0.1';
+  const local = url.hostname === '127.0.0.1' && (
+    process.env.NODE_ENV !== 'production' ||
+    (process.env.LOCAL_SYNTHETIC_PREVIEW === 'true' && process.env.RENTER_PREVIEW === 'true' &&
+      !process.env.VERCEL && url.origin === 'http://127.0.0.1:8787')
+  );
   if (url.protocol !== 'https:' && !local) throw new Error('Invalid Worker configuration');
   const secret = process.env.WORKER_HMAC_SECRET ?? '';
   const timestamp = Math.floor(Date.now() / 1000).toString();

@@ -171,3 +171,6 @@ nav a { color: var(--soft); }
 .article .scenario-pick button { padding:.4rem .65rem; font-size:.9rem; }
 .article .scenario-pick button[aria-pressed=true] { background:var(--blue); color:var(--on-blue); }
 #proposal button { margin-right:.5rem; }
+
+.local-letter { overflow-wrap: anywhere; }
+.local-letter h2 { font-size: 1.4rem; line-height: 1.3; }

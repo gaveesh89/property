@@ -1,4 +1,5 @@
 'use client';
+import { LocalInbox, useLocalInbox } from '../local-inbox';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -40,6 +41,7 @@ export function PropertyJourney({
     [challenge, setChallenge] = useState(''),
     [attempt, retry] = useState(0),
     [busy, setBusy] = useState(false);
+  const inbox = useLocalInbox();
   const router = useRouter(),
     heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(0);
@@ -164,7 +166,7 @@ export function PropertyJourney({
         body: JSON.stringify({ landlord: parsed.data, challenge }),
       });
       if (res.status !== 202) throw Error();
-      router.replace('/check-email');
+      if (!(await inbox.receive(res))) router.replace('/check-email');
     } catch {
       setError(
         'Your answers are still here. Complete the check and try again.'
@@ -174,6 +176,7 @@ export function PropertyJourney({
       setBusy(false);
     }
   }
+  if (inbox.letter) return <LocalInbox letter={inbox.letter} />;
   return (
     <article className="article journey">
       <p className="status">Landlord preview · Use made-up details only</p>

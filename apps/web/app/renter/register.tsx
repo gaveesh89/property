@@ -1,4 +1,5 @@
 'use client';
+import { LocalInbox, useLocalInbox } from '../local-inbox';
 import Link from 'next/link';
 import { takeHandoff } from '../../lib/comparison-session';
 import { useEffect, useState, useRef } from 'react';
@@ -16,6 +17,7 @@ export function Register({
   entry: 'direct' | 'comparison';
   next?: 'checks' | 'help';
 }) {
+  const inbox = useLocalInbox();
   const [profile, setProfile] = useState<Partial<Renter> | null>();
   const [challenge, setChallenge] = useState('');
   const [attempt, retry] = useState(0);
@@ -101,6 +103,7 @@ export function Register({
         ),
       });
       if (!response.ok) throw Error();
+      if (!profile && await inbox.receive(response)) return;
       location.assign(profile ? destination : '/check-email');
     } catch {
       tell(
@@ -111,6 +114,7 @@ export function Register({
       setChallenge('');
     }
   }
+  if (inbox.letter) return <LocalInbox letter={inbox.letter} />;
   return (
     <article className="article journey">
       <Link

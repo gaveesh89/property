@@ -1,5 +1,11 @@
 # AGENTS.md: Stay & Own
 
+## Reviewing the project
+
+Start with [the project status and review guide](docs/PROJECT_STATUS.md) for what works, why it exists, the code map, simulated boundaries and known gaps. Review the whole checked-out tree when asked for a project review. The latest pull request may cover only one increment. The Phase 0 instruction below describes the original build sequence. For ongoing work, check the current stage and the founder’s request.
+
+Keep enduring instructions here. Update the status guide when a change affects project scope, behaviour or outstanding risks. Record the rationale in `docs/DECISIONS.md`.
+
 ## Read first
 Before writing code, read both files in full. They are part of these instructions.
 - `docs/PRODUCT_SPEC.md`: what to build, data, privacy logic, build phases, tests
