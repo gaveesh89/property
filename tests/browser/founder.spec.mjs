@@ -26,13 +26,18 @@ test('founder confirms a private link and reviews synthetic records by keyboard'
       json: {
         counts: {
           renters: 2,
+          help_only: 1,
           properties: 3,
           usable: 1,
           introductions: 0,
+          simulated_introductions: 0,
+          live_introductions: 0,
           conversations: 0,
         },
         breakdown: [],
-        enabled: false,
+        enabled: true,
+        introductionMode: 'simulation',
+        liveAvailable: false,
         total: 1,
         rows:
           cmd.tab === 'possible'
@@ -44,13 +49,22 @@ test('founder confirms a private link and reviews synthetic records by keyboard'
                   status: 'needs_check',
                 },
               ]
-            : [
-                {
-                  id: 'synthetic',
-                  name: 'Example renter',
-                  first_choice: 'buy_current',
-                },
-              ],
+            : cmd.tab === 'help_only'
+              ? [
+                  {
+                    id: 'help-synthetic',
+                    name: 'Example helper',
+                    first_choice: 'help_only',
+                    requested: 1,
+                  },
+                ]
+              : [
+                  {
+                    id: 'synthetic',
+                    name: 'Example renter',
+                    first_choice: 'buy_current',
+                  },
+                ],
       },
     });
   });
@@ -61,7 +75,16 @@ test('founder confirms a private link and reviews synthetic records by keyboard'
   expect(new URL(page.url()).hash).toBe('');
   await sign.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Introductions are switched off.')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Introduction mode: Simulation. Simulated introductions still need current review and both permissions. Live introductions are unavailable.'
+    )
+  ).toBeVisible();
+  await expect(page.getByText('0 simulated introductions · 0 live introductions')).toBeVisible();
+  const helpOnly = page.getByRole('button', { name: 'Help-only enquiries' });
+  await helpOnly.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Example helper')).toBeVisible();
   const possible = page.getByRole('button', { name: 'Possible matches' });
   await possible.focus();
   await page.keyboard.press('Enter');
@@ -94,4 +117,8 @@ test('founder confirms a private link and reviews synthetic records by keyboard'
   await page.getByRole('button', { name: 'Export CSV' }).focus();
   await page.keyboard.press('Enter');
   expect((await download).suggestedFilename()).toBe('possible.csv');
+  await page.getByRole('button', { name: 'Help-only enquiries' }).click();
+  const helpDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  expect((await helpDownload).suggestedFilename()).toBe('help_only.csv');
 });

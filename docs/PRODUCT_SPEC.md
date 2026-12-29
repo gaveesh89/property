@@ -71,7 +71,7 @@ The first-release terms rules still apply:
 
 **Implemented matching rules.** Matching requires a resolved dwelling, an active renter check and compatible current intentions. A postcode alone never matches. Ambiguous units go to human review. Nobody is told that the other side has registered unless a later authorised disclosure step is reached.
 
-**Implemented introduction path.** A founder can record a simulated introduction only after current review, dual permission and the database introduction gate. Live introductions are not available. `INTRODUCTIONS_ENABLED` is declared in configuration and documentation, but the current introduce command does not read that flag. Increment 8.4 must make Disabled, Simulation and Live explicit, and keep the product in Simulation.
+**Implemented introduction path.** Introduction mode is one of Disabled, Simulation or Live. The product remains in Simulation. A founder can record a simulated introduction only after current review, dual permission and the database introduction gate. Live introductions are not available. Requesting Live, or setting `INTRODUCTIONS_ENABLED`, cannot enable Live. `INTRODUCTIONS_ENABLED=false` is not a live-introduction switch and does not by itself disable simulated recording. Disabled is the explicit mode that stops recording.
 
 ## 6. Data, security and retention
 
@@ -95,7 +95,7 @@ The landlord comparison uses `packages/shared/src/landlord-comparison.ts`. The P
 
 ## 8. Founder dashboard
 
-**Implemented.** The founder can review people, properties, possible matches, proposals, follow-ups and simulated outcomes. CSV export excludes free text and full addresses by default. Views and exports are audited.
+**Implemented.** The founder can review people, help-only enquiries, properties, possible matches, proposals, follow-ups and simulated outcomes. Help-only enquiries are listed separately from purchase demand. The dashboard shows the current introduction mode and distinguishes simulated introduction records from any future live record. CSV export excludes free text and full addresses by default. Views and exports are audited.
 
 Dashboard counts remain operational measures for the synthetic pilot. They are not evidence of live demand, willingness to pay or completed transactions.
 
@@ -135,7 +135,7 @@ These tests still apply to the synthetic pilot:
 - Both journeys complete on a 375px screen and by keyboard only
 - No third-party cookies and no analytics requests
 
-The first-release test that introductions cannot be recorded while the flag is off is not currently enforced by the introduce command. Until Increment 8.4, treat simulated recording after dual permission as the implemented behaviour, and treat live introductions as unavailable.
+Introductions cannot be recorded with only one permission. In Simulation, a simulated introduction can be recorded after current review and both permissions. Disabled blocks recording. Live cannot be reached by configuration.
 
 ## 12. Out of scope until separately approved
 

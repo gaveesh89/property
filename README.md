@@ -17,7 +17,7 @@ This starts the UI. Interactive verification also requires the local Worker and 
 Use a private loopback setup with fictional participants only. Copy the example files described under Phase 2 if local settings do not already exist. Keep the shared signing secret and local configuration out of Git.
 
 - Web settings in `apps/web/.env.local` require `RENTER_PREVIEW=true`, `LOCAL_SYNTHETIC_PREVIEW=true`, `WORKER_ORIGIN=http://127.0.0.1:8787` and the local Turnstile test site key.
-- Worker settings in `apps/api/.dev.vars` require `WEB_ORIGIN=http://127.0.0.1:3000`, `TURNSTILE_HOSTNAME=127.0.0.1`, the corresponding Turnstile test secret, a synthetic sender and a synthetic founder allow-list. Use the passing test pair for the local test response expected in `apps/api/src/index.ts`. Keep `INTRODUCTIONS_ENABLED=false`.
+- Worker settings in `apps/api/.dev.vars` require `WEB_ORIGIN=http://127.0.0.1:3000`, `TURNSTILE_HOSTNAME=127.0.0.1`, the corresponding Turnstile test secret, a synthetic sender and a synthetic founder allow-list. Use the passing test pair for the local test response expected in `apps/api/src/index.ts`. Keep `INTRODUCTION_MODE=simulation`. `INTRODUCTIONS_ENABLED=false` is not a live-introduction switch.
 - Apply `pnpm --filter api migrate:local`. Run `pnpm --filter api exec wrangler dev --local --ip 127.0.0.1 --port 8787` and `pnpm --filter web dev --hostname 127.0.0.1 --port 3000` in separate terminals. Use the same local persistence directory for migrations and the Worker.
 - Open http://127.0.0.1:3000 using the numeric host. Try `/renter`, `/landlord`, `/manage` or `/admin`. Open the inline email and confirm. If it is unavailable, check the local Worker email viewer and configuration. Never expose either server publicly.
 
@@ -75,4 +75,4 @@ The illustrative five-year tenant-sale comparison used in Phase 8 is documented 
 
 ## Phase 8
 
-Increment 8.1 reconciles documentation and prepares validation. Increment 8.2 corrects the private calculators. Increment 8.3 adds help-only enquiries and private conditional timing. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.
+Increment 8.1 reconciles documentation and prepares validation. Increment 8.2 corrects the private calculators. Increment 8.3 adds help-only enquiries and private conditional timing. Increment 8.4 makes introduction mode explicit and keeps the product in Simulation. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.

@@ -144,3 +144,14 @@ Use AGENTS.md for stable working instructions and docs/PROJECT_STATUS.md for the
 - Keep the existing `depends` timing value. Show private copy that conditional timing does not contact the landlord, share answers or authorise an introduction.
 - Allow a verified renter to request help after withdrawing a current-home interest. If no interests remain, record a help enquiry so the request stays outside purchase demand.
 - Do not add income, savings, bank, ID, date of birth, upload or protected-characteristic fields.
+
+## Phase 8 Increment 8.4 · Introduction controls and founder dashboard
+
+- Make introduction mode explicit as Disabled, Simulation or Live. Keep the running product in Simulation.
+- Resolve unset, unknown or `live` configuration to Simulation. Keep `liveIntroductionsAvailable` false so Live cannot be reached by setting `INTRODUCTION_MODE=live`.
+- Ignore `INTRODUCTIONS_ENABLED`. It is not a live-introduction switch, and `false` does not mean Disabled. Simulated recording continues in Simulation after current review and both permissions.
+- Record every introduction with `kind` of `simulation` or `live`. Lock Live inserts and kind changes at the database while Live remains unavailable.
+- Show simulated and live counts separately on the founder dashboard. Existing records default to simulated.
+- Add a Help-only enquiries tab. Keep those records out of purchase-demand counts. CSV export for that tab uses coded identifiers and timestamps only.
+- Add `introduction_kind` to the transactions CSV as a coded field. Keep names, emails and full addresses out of exports.
+- Leave the historical `live_notices` view name unchanged. It still means current opportunity notices.
