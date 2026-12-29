@@ -65,3 +65,16 @@ nav a { color: var(--soft); }
 .journey select { width: 100%; max-width: 100%; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--soft); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; }
 .journey select:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .journey-actions { flex-wrap: wrap; }
+.founder .headline-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:.75rem;margin-block:2rem;}
+.headline-grid > div,.founder-record {background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:1rem;}
+.headline-grid strong {display:block;font:400 2rem var(--mono),monospace;}
+.founder-nav {display:flex;flex-wrap:wrap;gap:.5rem;}
+.founder-nav button:not([aria-current]) {background:var(--card);color:var(--blue);}
+.founder-record {margin-block:.8rem;overflow-wrap:anywhere;}
+.founder-record dl {border:0;padding:0;}
+.founder-record dl div {padding:.3rem 0;}
+.founder-record dt {font-size:1rem;text-transform:capitalize;}
+.founder summary {cursor:pointer;min-height:44px;}
+.founder input:not([type=checkbox]),.founder select {font:inherit;min-height:44px;max-width:100%;color:var(--ink);background:var(--card);border:1px solid var(--soft);border-radius:10px;padding:.4rem;}
+.founder .entry { grid-template-columns: minmax(0, 1fr); }
+.founder select { width: 100%; min-width: 0; }

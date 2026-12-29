@@ -33,6 +33,8 @@ before(async () => {
   const manageSql=readFileSync(new URL('../migrations/0004_management.sql',import.meta.url),'utf8');
   const statements = (sql+"\n"+landlordSql+"\n"+manageSql).replace(/^--.*$/gm, '').trim().split(/;\s*(?=CREATE |ALTER |UPDATE properties SET owner_address_key)/);
   await db.batch(statements.map(s => db.prepare(s)));
+  const founderSql=readFileSync(new URL('../migrations/0005_founder.sql',import.meta.url),'utf8');
+  await db.batch(founderSql.split('-- statement').map(s=>db.prepare(s.trim())));
   process.env.WORKER_ORIGIN = origin;
   process.env.WORKER_HMAC_SECRET = secret;
 });
@@ -237,4 +239,71 @@ test('management isolates role data and removes identifying records on deletion'
  assert.equal(await db.prepare("SELECT id FROM properties WHERE street IN ('Example Lane','Revised Example Lane')").first(),null);
  assert.equal(await db.prepare('SELECT total FROM deletion_counts').first('total'),(removed??0)+1);
  assert.equal((await manage(env,deleteSession,{kind:'delete'})).status,401);
+});
+
+test('founder sessions, private unit matching, consent gates, exports and active counts', async () => {
+  const {login,confirmFounder,founder}=await import('../src/founder.ts');
+  const messages=[];
+  const env={DB:db,ADMIN_EMAILS:'pilot@example.com',EMAIL_FROM:'test@example.com',WEB_ORIGIN:'https://preview.example.com', EMAIL:{send:async m=>messages.push(m)}};
+  const sql=(q,...args)=>db.prepare(q).bind(...args);
+  await login(env,'unknown@example.com');
+  assert.equal(messages.length,0);
+  await login(env,'pilot@example.com');
+  const proof=messages[0].text.match(/admin#([0-9a-f]+)/)[1];
+  assert.notEqual(await sql('SELECT proof_hash FROM founder_links').first('proof_hash'),proof);
+  const {session}=await (await confirmFounder(env,proof)).json();
+  assert.equal((await confirmFounder(env,proof)).status,403);
+  const act=(cmd,e=env)=>founder(e,session,cmd);
+  const view=async tab=>(await act({kind:'view',tab,page:0})).json();
+  const baseline=(await view('people')).counts;
+  assert.equal((await act({kind:'view',tab:'people',page:0},{...env,ADMIN_EMAILS:''})).status,401);
+  for(const id of ['demo-r','demo-l'])await sql("INSERT INTO contacts VALUES(?,?,?,1,'active',1)",id,id+'@example.com',id).run();
+  for(const [id,unit] of [['home','Flat 2'],['same','Unit 2'],['different','3'],['ambiguous',null],['postcode',null]]){
+    await sql("INSERT INTO properties(id,postcode,postcode_district,building,street,flat_unit) VALUES(?,'ZZ1 1ZZ','ZZ1',?,'Example Road',?)",id,id==='postcode'?null:'18',unit).run();
+    if(id!=='home')await sql("INSERT INTO landlord_offers(id,contact_id,property_id,rank,route,terms_status) VALUES(?,'demo-l',?,1,'sell','usable')",id,id).run();
+  }
+  await sql("INSERT INTO renter_homes(contact_id,property_id,postcode) VALUES('demo-r','home','ZZ1 1ZZ')").run();
+  for(const [route,rank] of [['buy_current',1],['new_build',0]])await sql("INSERT INTO renter_interests(id,contact_id,route,is_first_choice) VALUES(?,'demo-r',?,?)",'demo-'+route,route,rank).run();
+  const {manage}=await import('../src/manage.ts');
+  const {hash}=await import('../src/renter.ts');
+  const renterToken=randomBytes(32).toString('hex');
+  await sql("INSERT INTO landlord_sessions VALUES(?,'demo-r',unixepoch()+1800,'renter')",await hash(renterToken)).run();
+  for(const granted of [true,true,false,true]){
+    assert.equal((await manage(env,renterToken,{kind:'approach',granted})).status,204);
+    const queue=(await view('approaches')).rows.filter(r=>r.name==='demo-r');
+    assert.equal(queue.length,granted?1:0);
+  }
+  const task=(await view('approaches')).rows.find(r=>r.name==='demo-r');
+  assert.equal((await act({kind:'complete_task',id:task.id})).status,204);
+  const matched=(await view('possible')).rows.filter(r=>r.renter==='demo-r');
+  assert.deepEqual(matched.map(r=>r.status).sort(),['needs_check','possible_match']);
+  const {id}=matched.find(r=>r.status==='possible_match');
+  const before=(await view('people')).counts;
+  assert.equal(before.renters,baseline.renters+1);
+  assert.equal(before.properties,baseline.properties+4);
+  assert.equal(before.usable,baseline.usable+4);
+  const enabled={...env,INTRODUCTIONS_ENABLED:'true'};
+  const intro={kind:'introduce',id};
+  assert.equal((await act({kind:'review',id,status:'confirmed'})).status,204);
+  assert.equal((await act({kind:'permission',id,party:'renter',granted:true})).status,204);
+  assert.equal((await act(intro,enabled)).status,409);
+  assert.equal((await act({kind:'permission',id,party:'landlord',granted:true})).status,204);
+  assert.equal((await act(intro)).status,403);
+  assert.equal((await act(intro,enabled)).status,204);
+  assert.equal((await act({kind:'outcome',id,outcome:'conversation_held'})).status,204);
+  assert.equal((await act({kind:'outcome',id,outcome:'stalled',reason:'timing'})).status,204);
+  assert.equal((await view('transactions')).counts.introductions,baseline.introductions+1);
+  await sql("DELETE FROM renter_homes WHERE contact_id='demo-r'").run();
+  const history=(await view('transactions')).rows.find(r=>r.id===id);
+  assert.equal(history.outcome,'stalled');
+  assert.equal(history.stall_reason,'timing');
+  assert.equal((await view('transactions')).counts.introductions,baseline.introductions+1);
+  const csv=await (await act({kind:'export',tab:'transactions'})).text();
+  assert.doesNotMatch(csv,/@|Example Road|ZZ1/);
+  assert.ok(await sql("SELECT id FROM admin_audit WHERE action='export_transactions' AND record_id=?",id).first());
+  await sql("UPDATE contacts SET status='withdrawn' WHERE id IN ('demo-l','demo-r')").run();
+  assert.deepEqual((await view('transactions')).counts,baseline);
+  await sql('UPDATE founder_sessions SET expires_at=0').run();
+  assert.equal((await act({kind:'view',tab:'people',page:0})).status,401);
+  assert.equal(messages.length,1);
 });

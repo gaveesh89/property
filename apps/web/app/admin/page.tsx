@@ -1,0 +1,411 @@
+'use client';
+import { useEffect, useRef, useState, useLayoutEffect } from 'react';
+import {
+  tabs,
+  stall,
+  type Tab,
+  type Command,
+  type Row,
+  type Dashboard,
+} from '@stay-own/shared/founder';
+import { Challenge } from '../renter/challenge';
+
+const tabNames: Record<Tab, string> = {
+  people: 'People',
+  properties: 'Properties',
+  transactions: 'Potential transactions',
+  possible: 'Possible matches',
+  approaches: 'Landlord-approach requests',
+  help: 'Help with terms',
+  new_build: 'New-build demand',
+};
+const headlines = {
+  renters: 'Renter sign-ups',
+  properties: 'Landlord properties',
+  usable: 'Properties with usable terms',
+  introductions: 'Introductions accepted by both',
+};
+async function post(path: string, payload: unknown) {
+  return fetch('/api/' + path, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+function display(value: unknown): string {
+  if (value == null || value === '') return '—';
+  if (typeof value === 'object')
+    return Object.entries(value)
+      .map(([k, v]) => k.replaceAll('_', ' ') + ': ' + display(v))
+      .join(' · ');
+  const s = String(value);
+  if (s.startsWith('{') || s.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(s);
+      return Array.isArray(parsed) ? parsed.join(', ') : display(parsed);
+    } catch {}
+  }
+  return s.replaceAll('_', ' ');
+}
+
+function RecordActions({
+  row,
+  tab,
+  enabled,
+  run,
+}: {
+  row: Row;
+  tab: Tab;
+  enabled: boolean;
+  run: (c: Command) => Promise<boolean>;
+}) {
+  const [action, select] = useState(''),
+    [checked, check] = useState(false),
+    [reason, setReason] = useState(''),
+    [busy, setBusy] = useState(false);
+  const id = String(row.id);
+  const tasks = tab === 'approaches' || tab === 'help';
+  if (!tasks && tab !== 'transactions' && tab !== 'possible') return null;
+  const actions: Record<string, string> = tasks
+    ? { complete: 'Mark follow-up complete' }
+    : row.introduction_id
+      ? {
+          conversation_held: 'Record conversation held',
+          completed: 'Record completed outcome',
+          stalled: 'Record stalled outcome',
+        }
+      : {
+          confirm: 'Confirm unit, ownership and both parties’ wishes',
+          dismiss: 'Dismiss this flag',
+          ...(row.status === 'confirmed'
+            ? {
+                renter_yes: 'Record renter permission',
+                landlord_yes: 'Record landlord permission',
+                renter_no: 'Record renter withdrawal of permission',
+                landlord_no: 'Record landlord withdrawal of permission',
+              }
+            : {}),
+          ...(enabled &&
+          row.status === 'confirmed' &&
+          row.renter_permission === 1 &&
+          row.landlord_permission === 1
+            ? { introduce: 'Record the agreed introduction' }
+            : {}),
+        };
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!checked || !action) return;
+    let cmd: Command;
+    if (action === 'complete') cmd = { kind: 'complete_task', id };
+    else if (action === 'confirm' || action === 'dismiss')
+      cmd = {
+        kind: 'review',
+        id,
+        status: action === 'confirm' ? 'confirmed' : 'dismissed',
+      };
+    else if (action === 'introduce') cmd = { kind: 'introduce', id };
+    else if (
+      action === 'completed' ||
+      action === 'conversation_held' ||
+      action === 'stalled'
+    )
+      cmd = {
+        kind: 'outcome',
+        id,
+        outcome: action,
+        ...(action === 'stalled' ? { reason: stall.parse(reason) } : {}),
+      };
+    else
+      cmd = {
+        kind: 'permission',
+        id,
+        party: action.startsWith('renter') ? 'renter' : 'landlord',
+        granted: action.endsWith('yes'),
+      };
+    setBusy(true);
+    try {
+      if (await run(cmd)) {
+        select('');
+        check(false);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="admin-actions" onSubmit={submit}>
+      <label className="entry">
+        Review action
+        <select
+          value={action}
+          onChange={(e) => {
+            select(e.target.value);
+            check(false);
+          }}
+        >
+          <option value="">Choose an action</option>
+          {Object.entries(actions).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </label>
+      {action && (
+        <>
+          {action === 'stalled' && (
+            <label className="entry">
+              Reason
+              <select
+                required
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              >
+                <option value="">Choose a reason</option>
+                {stall.options.map((v) => (
+                  <option value={v} key={v}>
+                    {display(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="answer">
+            <input
+              type="checkbox"
+              required
+              checked={checked}
+              onChange={(e) => check(e.target.checked)}
+            />
+            {action.endsWith('_yes')
+              ? 'I have explicit permission from this person for this specific introduction.'
+              : action === 'confirm'
+                ? 'I checked the unit, ownership and both parties’ wishes.'
+                : 'I confirm this record is accurate.'}
+          </label>
+          <button disabled={busy || !checked}>Save action</button>
+        </>
+      )}
+    </form>
+  );
+}
+export default function Page() {
+  const [data, setData] = useState<Dashboard | null>(),
+    [tab, setTab] = useState<Tab>('people'),
+    [page, setPage] = useState(0),
+    [version, refresh] = useState(0);
+  const [email, setEmail] = useState(''),
+    [challenge, setChallenge] = useState(''),
+    [attempt, retry] = useState(0),
+    [notice, tell] = useState(''),
+    [busy, setBusy] = useState(false);
+  const proof = useRef(''),
+    [confirming, setConfirming] = useState(false);
+  useLayoutEffect(() => {
+    if (location.hash) {
+      proof.current = location.hash.slice(1);
+      history.replaceState(null, '', '/admin');
+    }
+  }, []);
+  useEffect(() => {
+    let current = true;
+    async function read() {
+      const res = await post('founder', { kind: 'view', tab, page });
+      if (!current) return;
+      if (res.status === 401 || res.status === 404) {
+        setConfirming(!!proof.current);
+        setData(null);
+        return;
+      }
+      if (!res.ok) throw Error();
+      const next = await res.json();
+      if (current) setData(next);
+    }
+    read().catch(() => {
+      if (current) {
+        setData(null);
+        tell('The dashboard could not load. Please retry.');
+        setConfirming(!!proof.current);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [tab, page, version]);
+  async function authenticate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!challenge || busy) return;
+    setBusy(true);
+    try {
+      const r = await post(
+        confirming ? 'founder_confirm' : 'founder_login',
+        confirming ? { proof: proof.current, challenge } : { email, challenge }
+      );
+      if (!r.ok) throw Error();
+      if (confirming) {
+        proof.current = '';
+        setConfirming(false);
+        tell('');
+        setData(undefined);
+        refresh((n) => n + 1);
+      } else
+        tell(
+          'If this address has founder access, a sign-in link is on its way.'
+        );
+    } catch {
+      tell(
+        'Sign-in could not be completed. Request a fresh link and try again.'
+      );
+      proof.current = '';
+      setConfirming(false);
+    } finally {
+      setBusy(false);
+      retry((n) => n + 1);
+      setChallenge('');
+    }
+  }
+  async function run(cmd: Command) {
+    try {
+      const r = await post('founder', cmd);
+      if (r.status === 401) {
+        setData(null);
+        tell('Your session has ended. Sign in again.');
+        return false;
+      }
+      if (!r.ok) throw Error();
+      if (cmd.kind === 'export') {
+        const url = URL.createObjectURL(await r.blob());
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = cmd.tab + '.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        tell('CSV exported.');
+      } else if (cmd.kind === 'logout') {
+        setData(null);
+        tell('Signed out.');
+      } else {
+        tell('Review saved.');
+        refresh((n) => n + 1);
+      }
+      return true;
+    } catch {
+      tell(
+        'The request could not be completed. Check permissions and try again.'
+      );
+      return false;
+    }
+  }
+  function move(to: Tab, n: number) {
+    if (tab === to && page === n) return;
+    setData(undefined);
+    setTab(to);
+    setPage(n);
+    tell('');
+  }
+  return (
+    <article className="article founder">
+      <h1>Founder dashboard</h1>
+      {data === undefined ? (
+        <p role="status">Loading…</p>
+      ) : data === null ? (
+        <form onSubmit={authenticate}>
+          {confirming ? (
+            <p>Confirm to start your founder session.</p>
+          ) : (
+            <label className="entry">
+              Founder email
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+          )}
+          <Challenge
+            key={attempt}
+            action={confirming ? 'founder_confirm' : 'founder_login'}
+            onChange={setChallenge}
+          />
+          <button disabled={busy || !challenge}>
+            {confirming ? 'Sign in' : 'Request sign-in link'}
+          </button>
+        </form>
+      ) : (
+        <>
+          <div className="headline-grid">
+            {Object.entries(headlines).map(([key, label]) => (
+              <div key={key}>
+                <span>{label}</span>
+                <strong>{data.counts[key]}</strong>
+              </div>
+            ))}
+          </div>
+          <details>
+            <summary>Counts by route, area and outcome</summary>
+            <p>Conversations held: {data.counts.conversations}</p>
+            {data.breakdown.map((r) => (
+              <p key={String(r.category) + ':' + r.label}>
+                {r.category} · {display(r.label)}: {r.total}
+              </p>
+            ))}
+          </details>
+          <p>Introductions are {data.enabled ? 'enabled' : 'switched off'}.</p>
+          <nav className="founder-nav" aria-label="Dashboard sections">
+            {tabs.options.map((t) => (
+              <button
+                key={t}
+                aria-current={t === tab ? 'page' : undefined}
+                onClick={() => move(t, 0)}
+              >
+                {tabNames[t]}
+              </button>
+            ))}
+          </nav>
+          <h2>{tabNames[tab]}</h2>
+          <p>
+            {data.total} {data.total === 1 ? 'record' : 'records'}
+          </p>
+          {data.rows.map((row) => (
+            <section className="founder-record" key={row.id}>
+              <dl>
+                {Object.entries(row)
+                  .filter(
+                    ([k]) =>
+                      !['id', 'property_id', 'introduction_id'].includes(k)
+                  )
+                  .map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{display(k)}</dt>
+                      <dd>{display(v)}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <RecordActions
+                row={row}
+                tab={tab}
+                enabled={data.enabled}
+                run={run}
+              />
+            </section>
+          ))}
+          <div className="journey-actions">
+            {page > 0 && (
+              <button onClick={() => move(tab, page - 1)}>Previous page</button>
+            )}
+            {(page + 1) * 30 < data.total && (
+              <button onClick={() => move(tab, page + 1)}>Next page</button>
+            )}
+            <button onClick={() => run({ kind: 'export', tab })}>
+              Export CSV
+            </button>
+            <button onClick={() => run({ kind: 'logout' })}>Sign out</button>
+          </div>
+        </>
+      )}
+      {notice && <p role="status">{notice}</p>}
+    </article>
+  );
+}

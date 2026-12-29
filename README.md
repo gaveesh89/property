@@ -37,3 +37,7 @@ At `/manage`, choose renter or landlord and request an email link with synthetic
 Landlords can create or revoke a private invitation for an eligible tenanted property. Copy the newly issued link before leaving the page. The recipient sees the property type, street, postcode district and proposed routes and terms. The link expires after 60 days. Renters may share the ordinary `/landlord` link themselves without an identifier.
 
 The local D1 suite covers role isolation, editing, invitation expiry and revocation, withdrawal, deletion, and anonymised counts. Use synthetic data until the founder approves the retention decisions in `docs/PENDING_DETAILS.md`.
+
+## Phase 6 founder dashboard
+
+In the synthetic preview, set the Worker’s `ADMIN_EMAILS` to a comma-separated list of test addresses ending in `@example.com`. Open `/admin`, request a link through the local email binding and press **Sign in**. Review people, properties, potential transactions and the four follow-up queues. Export the current section to inspect its restricted CSV columns. Dashboard records and exports require an active founder session. Missing founder inputs are tracked in [PENDING_DETAILS.md](docs/PENDING_DETAILS.md).

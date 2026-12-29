@@ -88,6 +88,13 @@ export default function Page() {
           <Link href="/manage">Change or delete your details</Link>
           {result.routes.includes('buy_current') && (
             <p>
+              <Link href="/manage">
+                Ask Stay &amp; Own to help approach my landlord
+              </Link>
+            </p>
+          )}
+          {result.routes.includes('buy_current') && (
+            <p>
               You can share this neutral link yourself:{' '}
               <Link href="/landlord">Landlord registration</Link>.
             </p>

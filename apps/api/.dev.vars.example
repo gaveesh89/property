@@ -5,3 +5,5 @@ WEB_ORIGIN=http://localhost:3000
 EMAIL_FROM=
 # Comma-separated full postcodes for the synthetic London fixture only
 PILOT_POSTCODES=SW1A 1AA
+# Comma-separated synthetic founder addresses for local review
+ADMIN_EMAILS=

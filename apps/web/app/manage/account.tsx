@@ -26,6 +26,8 @@ export function Account({
   reload: () => Promise<void>;
   closed: (text: string) => void;
 }) {
+  const [approach, setApproach] = useState(false),
+    [permission, setPermission] = useState(false);
   const [edit, setEdit] = useState(false),
     [confirm, setConfirm] = useState<'withdraw' | 'delete'>(),
     [challenge, setChallenge] = useState(''),
@@ -63,8 +65,16 @@ export function Account({
         notify(
           data.kind === 'revoke'
             ? 'Links for this property have been revoked.'
-            : 'Your preference has been saved.'
+            : data.kind === 'approach'
+              ? data.granted
+                ? 'Your request is saved for human follow-up. Nothing has been sent to your landlord.'
+                : 'Your permission to approach your landlord has been withdrawn.'
+              : 'Your preference has been saved.'
         );
+      }
+      if (data.kind === 'approach') {
+        setApproach(false);
+        setPermission(false);
       }
       await reload();
     } catch {
@@ -128,6 +138,48 @@ export function Account({
               <button onClick={() => setEdit(true)}>
                 View or edit your answers
               </button>
+              {r.buy_current && (
+                <section>
+                  <button onClick={() => setApproach((v) => !v)}>
+                    Ask Stay &amp; Own to help approach my landlord
+                  </button>
+                  {approach && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (permission)
+                          void change({ kind: 'approach', granted: true });
+                      }}
+                    >
+                      <p>
+                        We will review your request and follow up with you about
+                        the next step.
+                      </p>
+                      <label className="answer">
+                        <input
+                          type="checkbox"
+                          required
+                          checked={permission}
+                          onChange={(e) => setPermission(e.target.checked)}
+                        />
+                        I ask Stay &amp; Own to help approach my landlord.
+                      </label>
+                      <button disabled={busy || !permission}>
+                        Save my request
+                      </button>{' '}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          change({ kind: 'approach', granted: false })
+                        }
+                      >
+                        Withdraw this permission
+                      </button>
+                    </form>
+                  )}
+                </section>
+              )}
               {r.buy_current && (
                 <p>
                   Your interest stays private. To share a neutral invitation

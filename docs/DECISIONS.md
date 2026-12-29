@@ -37,3 +37,11 @@
 - Withdrawal and deletion apply across registrations under that email. Each requires a second, explicit confirmation. Withdrawal revokes permissions, pending links, sessions and invitations, and removes open follow-up tasks. A withdrawn person may request a fresh link to delete their data.
 - In the synthetic preview, deletion removes personal records and keeps aggregate counts of deletions and consent events by wording version, purpose and decision. Final retention and minimum consent evidence await founder approval.
 - A landlord may issue a 60-day invitation for a tenanted property when at least one route includes the sitting tenant. A new link replaces previous links for that property. Editing the property or its routes revokes existing links. Link reads do not write recipient or activity information. Tenant registration uses the independent renter route.
+
+## Phase 6 founder review
+
+The preview admits only allow-listed synthetic founder email addresses. Sign-in links last 30 minutes and are redeemed by an explicit POST. Sessions expire after eight hours. Dashboard views and CSV exports record the reviewer and row IDs. Exports use an explicit list of coded fields.
+
+Candidate review requires matching postcode, building and street. An absent unit or ambiguous matching label goes to human review. Different supplied units stay separate. A flagged home triggers no contact. A renter can independently request help approaching their landlord and withdraw that request. Recording an introduction requires human review, two current match-specific permissions and an enabled Worker flag. All configured environments keep the flag off.
+
+An accepted introduction keeps its outcomes when either party edits their registration. Its historical record uses the two consent references. Withdrawal removes it from the active dashboard and deleting a participant removes it through the consent references.

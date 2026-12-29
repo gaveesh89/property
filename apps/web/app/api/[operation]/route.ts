@@ -11,7 +11,14 @@ import { registerRequest, verifyRequest } from '@stay-own/shared/renter';
 import { signedPost } from '../../../lib/check-public-form';
 
 import { changeRequest } from '@stay-own/shared/manage';
+import {
+  founderLogin,
+  founderConfirm,
+  command,
+} from '@stay-own/shared/founder';
 const requests = {
+  founder_login: founderLogin,
+  founder_confirm: founderConfirm,
   change: changeRequest,
   renter: registerRequest,
   landlord: landlordRequest,
@@ -55,7 +62,7 @@ export async function POST(
 ) {
   const { operation } = await context.params;
   if (
-    !Object.hasOwn(requests, operation) ||
+    (!Object.hasOwn(requests, operation) && operation !== 'founder') ||
     process.env.RENTER_PREVIEW !== 'true'
   )
     return new Response(null, { status: 404 });
@@ -86,6 +93,37 @@ export async function POST(
       raw += decoder.decode(value, { stream: true });
     }
     const data = JSON.parse(raw + decoder.decode());
+    if (operation === 'founder') {
+      const session = (await cookies()).get('founder_session')?.value;
+      if (!proof.safeParse(session).success)
+        return new Response(null, { status: 401 });
+      const cmd = command.safeParse(data);
+      if (!cmd.success) return new Response(null, { status: 400 });
+      const result = await signedPost(
+        '/v1/founder',
+        JSON.stringify({
+          session,
+          nonce: crypto.randomUUID(),
+          command: cmd.data,
+        })
+      );
+      if (cmd.data.kind === 'logout' && result.ok)
+        (await cookies()).set('founder_session', '', {
+          httpOnly: true,
+          secure: true,
+          sameSite: 'strict',
+          path: '/api/founder',
+          maxAge: 0,
+        });
+      return new Response(result.body, {
+        status: result.status,
+        headers: {
+          'Cache-Control': 'no-store',
+          'Content-Type':
+            result.headers.get('Content-Type') ?? 'application/json',
+        },
+      });
+    }
     const parsed = requests[operation as keyof typeof requests].safeParse(data);
     if (!parsed.success) return new Response(null, { status: 400 });
     const { challenge, ...payload } = parsed.data;
@@ -122,6 +160,20 @@ export async function POST(
       session,
     };
     const response = await signedPost('/v1/' + operation, JSON.stringify(body));
+    if (operation === 'founder_confirm' && response.ok) {
+      const data = await response.json();
+      (await cookies()).set('founder_session', proof.parse(data.session), {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/api/founder',
+        maxAge: 28800,
+      });
+      return new Response(null, {
+        status: 204,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    }
     if (operation === 'verify' && response.ok) {
       const value = await response.json();
       if (value.role === 'landlord' || value.role === 'management') {

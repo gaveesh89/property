@@ -177,6 +177,35 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
         )
       );
     }
+  } else if (change.kind === 'approach') {
+    if (row.scope !== 'renter') return new Response(null, { status: 403 });
+    const current = await sql(
+      "SELECT 1 AS present FROM renter_interests WHERE contact_id=? AND route='buy_current'",
+      row.id
+    ).first();
+    if (change.granted && !current) return new Response(null, { status: 409 });
+    batch.push(
+      sql(
+        "INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp) VALUES(?,'approach_landlord',?,'phase6-approach-preview-v1',unixepoch())",
+        row.id,
+        Number(change.granted)
+      )
+    );
+    if (change.granted)
+      batch.push(
+        sql(
+          "INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at) VALUES(?,?,'approach_landlord',unixepoch())",
+          crypto.randomUUID(),
+          row.id
+        )
+      );
+    else
+      batch.push(
+        sql(
+          "DELETE FROM follow_ups WHERE contact_id=? AND purpose='approach_landlord' AND completed_at IS NULL",
+          row.id
+        )
+      );
   } else if (change.kind === 'marketing') {
     batch.push(
       sql(
@@ -190,6 +219,26 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
       return new Response(null, { status: 403 });
     const id = crypto.randomUUID();
     batch.push(
+      sql(
+        `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp)
+        SELECT ?,'approach_landlord',0,'phase6-approach-preview-v1',unixepoch()
+        WHERE (SELECT granted FROM consent_events WHERE purpose='approach_landlord' AND contact_id=? ORDER BY id DESC LIMIT 1)=1
+        AND NOT EXISTS(SELECT 1 FROM renter_homes h LEFT JOIN properties p ON p.id=h.property_id
+        WHERE h.contact_id=? AND h.postcode=? AND coalesce(p.building,'')=? AND coalesce(p.street,'')=? AND coalesce(p.flat_unit,'')=?)`,
+        row.id,
+        row.id,
+        row.id,
+        change.renter.buy_current?.postcode ?? '',
+        change.renter.address?.building ?? '',
+        change.renter.address?.street ?? '',
+        change.renter.address?.unit ?? ''
+      ),
+      sql(
+        `DELETE FROM follow_ups WHERE contact_id=? AND purpose='approach_landlord' AND completed_at IS NULL AND
+        (SELECT granted FROM consent_events WHERE purpose='approach_landlord' AND contact_id=? ORDER BY id DESC LIMIT 1)=0`,
+        row.id,
+        row.id
+      ),
       sql('INSERT INTO renter_signup_claims VALUES(?,?)', row.id, id),
       sql('DELETE FROM renter_homes WHERE contact_id=?', row.id),
       sql('DELETE FROM renter_interests WHERE contact_id=?', row.id),
