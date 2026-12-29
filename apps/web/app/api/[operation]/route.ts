@@ -1,15 +1,58 @@
+import { cookies } from 'next/headers';
+import {
+  landlordRequest,
+  accessRequest,
+  termsRequest,
+} from '@stay-own/shared/landlord';
+import { proof } from '@stay-own/shared/renter';
 import { isIP } from 'node:net';
 import { sign } from '@stay-own/shared';
 import { registerRequest, verifyRequest } from '@stay-own/shared/renter';
 import { signedPost } from '../../../lib/check-public-form';
 
+const requests = {
+  renter: registerRequest,
+  landlord: landlordRequest,
+  verify: verifyRequest,
+  access: accessRequest,
+  terms: termsRequest,
+};
+const sessionName = 'landlord_session';
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ operation: string }> }
+) {
+  if (
+    (await context.params).operation !== 'offers' ||
+    process.env.RENTER_PREVIEW !== 'true'
+  )
+    return new Response(null, { status: 404 });
+  const session = (await cookies()).get(sessionName)?.value;
+  if (!proof.safeParse(session).success)
+    return new Response(null, { status: 401 });
+  try {
+    const response = await signedPost(
+      '/v1/offers',
+      JSON.stringify({ session, nonce: crypto.randomUUID() })
+    );
+    return new Response(response.body, {
+      status: response.status,
+      headers: {
+        'Cache-Control': 'no-store',
+        'Content-Type': 'application/json',
+      },
+    });
+  } catch {
+    return new Response(null, { status: 503 });
+  }
+}
 export async function POST(
   req: Request,
   context: { params: Promise<{ operation: string }> }
 ) {
   const { operation } = await context.params;
   if (
-    !['renter', 'verify'].includes(operation) ||
+    !Object.hasOwn(requests, operation) ||
     process.env.RENTER_PREVIEW !== 'true'
   )
     return new Response(null, { status: 404 });
@@ -40,31 +83,60 @@ export async function POST(
       raw += decoder.decode(value, { stream: true });
     }
     const data = JSON.parse(raw + decoder.decode());
-    const parsed =
-      operation === 'renter'
-        ? registerRequest.safeParse(data)
-        : verifyRequest.safeParse(data);
+    const parsed = requests[operation as keyof typeof requests].safeParse(data);
     if (!parsed.success) return new Response(null, { status: 400 });
-    const entry = parsed.data;
-    if ('renter' in entry && !entry.renter.email.endsWith('@example.com'))
+    const { challenge, ...payload } = parsed.data;
+    const email =
+      'renter' in payload
+        ? payload.renter.email
+        : 'landlord' in payload
+          ? payload.landlord.email
+          : 'email' in payload
+            ? payload.email
+            : null;
+    if (email && !email.endsWith('@example.com'))
       return new Response(null, { status: 400 });
+    const session =
+      'edit' in payload ? (await cookies()).get(sessionName)?.value : undefined;
+    if ('edit' in payload && !proof.safeParse(session).success)
+      return new Response(null, { status: 401 });
     const secret = process.env.WORKER_HMAC_SECRET ?? '';
+    const identity = email
+      ? 'email:' + email
+      : 'proof:' + ('proof' in payload ? payload.proof : session);
     const body = {
       action: operation,
-      token: entry.challenge,
+      token: challenge,
       nonce: crypto.randomUUID(),
       ipKey: await sign(secret, 'ip:' + ip),
-      emailKey: await sign(
-        secret,
-        'renter' in entry
-          ? 'email:' + entry.renter.email
-          : 'proof:' + entry.proof
-      ),
-      ...('renter' in entry
-        ? { renter: entry.renter }
-        : { proof: entry.proof }),
+      emailKey: await sign(secret, identity),
+      ...payload,
+      session,
     };
     const response = await signedPost('/v1/' + operation, JSON.stringify(body));
+    if (operation === 'verify' && response.ok) {
+      const value = await response.json();
+      if (value.role === 'landlord') {
+        const credential = proof.parse(value.session);
+        (await cookies()).set(sessionName, credential, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'strict',
+          path: '/api',
+          maxAge: 1800,
+        });
+        return Response.json(
+          {
+            role: 'landlord',
+            property: value.property,
+            name: value.name,
+            outside: value.outside,
+          },
+          { headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+      return Response.json(value, { headers: { 'Cache-Control': 'no-store' } });
+    }
     return new Response(response.body, {
       status: response.status,
       headers: {

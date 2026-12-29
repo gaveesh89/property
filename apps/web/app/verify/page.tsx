@@ -5,6 +5,11 @@ import { shortLabels, summary, type Summary } from '@stay-own/shared/renter';
 import { Challenge } from '../renter/challenge';
 
 export default function Page() {
+  const [owner, setOwner] = useState<{
+    property: string;
+    name?: string;
+    outside: boolean;
+  }>();
   const [result, setResult] = useState<Summary>();
   const [challenge, setChallenge] = useState('');
   const [message, setMessage] = useState('');
@@ -26,7 +31,9 @@ export default function Page() {
         body: JSON.stringify({ proof: linkProof.current, challenge }),
       });
       if (!response.ok) throw new Error();
-      setResult(summary.parse(await response.json()));
+      const data = await response.json();
+      if (data.role === 'landlord') setOwner(data);
+      else setResult(summary.parse(data));
       history.replaceState(null, '', '/verify');
     } catch {
       setMessage(
@@ -40,7 +47,22 @@ export default function Page() {
   }
   return (
     <article className="article">
-      {result ? (
+      {owner ? (
+        <>
+          <h1>
+            {owner.property ? 'Property registered' : 'Manage your property'}
+          </h1>
+          {owner.property && (
+            <p>
+              Thanks, {owner.name}. We&apos;ve saved {owner.property} and the
+              routes you&apos;d consider. Next, add your proposed terms or ask
+              for help with them.
+            </p>
+          )}
+          {owner.outside && <p>We are not operating in your area yet.</p>}
+          <Link href="/manage">Manage your property terms</Link>
+        </>
+      ) : result ? (
         <>
           <h1>Thanks, {result.firstName}.</h1>
           <p>
@@ -65,7 +87,7 @@ export default function Page() {
       ) : (
         <>
           <h1>Verify your email</h1>
-          <p>Select the button to confirm your renter registration.</p>
+          <p>Select the button to confirm your email address.</p>
           <Challenge action="verify" onChange={setChallenge} key={attempt} />
           <button onClick={confirm} disabled={busy || !challenge}>
             Verify my email

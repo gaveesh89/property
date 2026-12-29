@@ -62,3 +62,6 @@ nav a { color: var(--soft); }
 .article button { font: inherit; border: 1px solid var(--blue); background: var(--blue); color: var(--on-blue); border-radius: 999px; min-height: 44px; padding: .5rem 1.2rem; }
 .article button[type=button], .article button:disabled { background: var(--card); color: var(--soft); }
 .article :is(input,button):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.journey select { width: 100%; max-width: 100%; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--soft); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; }
+.journey select:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.journey-actions { flex-wrap: wrap; }

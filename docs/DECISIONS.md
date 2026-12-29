@@ -23,3 +23,10 @@
 - A registration stages its choices against an independent, hashed, 24-hour link. The Worker saves the contact, routes and consent events together when the recipient confirms. Concurrent clicks can redeem a link once. A duplicate registration cannot change prior verified preferences or reactivate a withdrawn contact. Lookups for existing addresses are deferred to Phase 6.
 - Put the verification secret in the email link fragment and remove it from the browser address bar before loading the challenge. The page requires an explicit button press. Setup and tests use local mail capture. No live provider is configured.
 - Expose a preview holding page at /manage so verification messages have a working destination until the Phase 5 management flow. Matching, invitations and requests for a landlord approach remain in their assigned phases.
+
+## Phase 4
+
+- A landlord submits one property and ranks its routes before entering terms. Email confirmation records the property and the owner-authority declaration under the Phase 4 consent wording. A repeat confirmation for the same contact and normalised address preserves the original offers. Separate flats remain separate properties.
+- Verification opens a 30-minute landlord session. A fresh single-use email link restores access through /manage. The server keeps its credential in an HTTP-only cookie and scopes offer reads, edits and help requests to the active owner. The landlord responses use only property and offer fields.
+- A complete concession includes its comparison figure, deadline and required tenant action. Mark this usable. Keep the other saved terms partial for the dashboard until the founder supplies the classification examples. A help request preserves the saved terms and creates one open task per offer. The time to decide about a possible purchase is expressed in months.
+- Reuse the existing synthetic email setup and postcode fixture. Management of renter preferences, withdrawal, deletion and invitations belongs to Phase 5.
