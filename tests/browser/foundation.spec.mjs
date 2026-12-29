@@ -41,3 +41,24 @@ for (const role of ['renter', 'landlord']) {
     else await expect(page.getByRole('heading', {name:'Which of these would you consider?'})).toBeVisible();
   });
 }
+
+test('private pages issue fresh script nonces and restrict browser capabilities', async ({page}) => {
+  const nonces = new Set();
+  for (const path of ['/manage', '/admin', '/verify', '/admin']) {
+    const response = await page.goto(path);
+    const headers = response.headers();
+    const policy = headers['content-security-policy'];
+    const nonce = policy.match(/script-src[^;]*'nonce-([^']+)'/)[1];
+    expect(nonces.has(nonce)).toBe(false);
+    nonces.add(nonce);
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toContain("connect-src 'self'");
+    expect(policy).not.toContain("'unsafe-inline'");
+    expect(policy).not.toContain("'unsafe-eval'");
+    expect(headers['referrer-policy']).toBe('no-referrer');
+    expect(headers['cache-control']).toContain('no-store');
+    expect(headers['permissions-policy']).toContain('geolocation=()');
+    expect(await page.locator('script:not([src])').evaluateAll(scripts =>
+      scripts.filter(s => !s.type || s.type === 'text/javascript').every(s => !!s.nonce))).toBe(true);
+  }
+});

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './privacy.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 test('founder confirms a private link and reviews synthetic records by keyboard', async ({

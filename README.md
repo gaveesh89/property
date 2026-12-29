@@ -41,3 +41,7 @@ The local D1 suite covers role isolation, editing, invitation expiry and revocat
 ## Phase 6 founder dashboard
 
 In the synthetic preview, set the Worker’s `ADMIN_EMAILS` to a comma-separated list of test addresses ending in `@example.com`. Open `/admin`, request a link through the local email binding and press **Sign in**. Review people, properties, potential transactions and the four follow-up queues. Export the current section to inspect its restricted CSV columns. Dashboard records and exports require an active founder session. Missing founder inputs are tracked in [PENDING_DETAILS.md](docs/PENDING_DETAILS.md).
+
+## Phase 7 handover
+
+Use the [operations runbook](docs/RUNBOOK.md) for setup, recovery, deletion and incidents. The [launch checklist](docs/LAUNCH_CHECKLIST.md) brings the engineering evidence and remaining founder decisions together.

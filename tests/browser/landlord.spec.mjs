@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { tabTo, typeInto, selectWithKeys } from './keyboard.mjs';
+import { test, expect } from './privacy.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 test('landlord registers before terms and returns to complete them by keyboard', async ({
@@ -51,30 +52,30 @@ test('landlord registers before terms and returns to complete them by keyboard',
   const press = async (name) => {
     const b = page.getByRole('button', { name, exact: true });
     await expect(b).toBeEnabled();
-    await b.focus();
+    await tabTo(page, b);
     await page.keyboard.press('Enter');
   };
   const tick = async (name) => {
-    await page.getByLabel(name, { exact: true }).focus();
+    await tabTo(page, page.getByLabel(name, { exact: true }));
     await page.keyboard.press('Space');
   };
   await page.goto('/landlord');
-  await page.getByLabel('Building number or name').fill('17');
-  await page.getByLabel('Street', { exact: true }).fill('Example Street');
-  await page.getByLabel('Postcode').fill('SW1A 1AA');
-  await page.getByLabel('Property type').selectOption('flat');
-  await page.getByLabel('Occupancy').selectOption('vacant');
+  await typeInto(page, page.getByLabel('Building number or name'), '17');
+  await typeInto(page, page.getByLabel('Street', { exact: true }), 'Example Street');
+  await typeInto(page, page.getByLabel('Postcode'), 'SW1A 1AA');
+  await selectWithKeys(page, page.getByLabel('Property type'), 'flat');
+  await selectWithKeys(page, page.getByLabel('Occupancy'), 'vacant');
   await press('Continue');
   await expect(page.getByText("I'd sell to my current tenant")).toHaveCount(0);
   await press('Back');
-  await page.getByLabel('Occupancy').selectOption('tenanted');
+  await selectWithKeys(page, page.getByLabel('Occupancy'), 'tenanted');
   await press('Continue');
   await tick("I'd sell to my current tenant");
   await tick("I'm looking to sell");
   await press("Move I'm looking to sell up");
   await press('Continue');
-  await page.getByLabel('Name', { exact: true }).fill('Example');
-  await page.getByLabel('Email address').fill('owner@example.com');
+  await typeInto(page, page.getByLabel('Name', { exact: true }), 'Example');
+  await typeInto(page, page.getByLabel('Email address'), 'owner@example.com');
   await tick('I own this property or am authorised to act for the owner');
   await tick('I accept the privacy notice (opens in a new tab)');
   await press('Register my property');
@@ -85,14 +86,10 @@ test('landlord registers before terms and returns to complete them by keyboard',
   await page.goto('/verify#' + 'a'.repeat(64));
   await press('Verify my email');
   const manage = page.getByRole('link', { name: 'Manage your property terms' });
-  await manage.focus();
+  await tabTo(page, manage);
   await page.keyboard.press('Enter');
-  await page
-    .getByLabel('When would you consider selling?')
-    .selectOption('6-12m');
-  await page
-    .getByLabel('Would you consider your sitting tenant as buyer?')
-    .selectOption('yes');
+  await selectWithKeys(page, page.getByLabel('When would you consider selling?'), '6-12m');
+  await selectWithKeys(page, page.getByLabel('Would you consider your sitting tenant as buyer?'), 'yes');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({
     path: `test-results/landlord-${info.project.name}.png`,
