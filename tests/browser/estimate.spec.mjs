@@ -14,7 +14,16 @@ test('private estimates compare engine outputs and discard all selections', asyn
     'What might buying this home cost me?'
   );
   await expect(page.getByRole('cell', { name: '£101,142' })).toBeVisible();
-  await page.getByLabel('Hypothetical concession').selectOption('5');
+  await expect(page.getByText('£2,605.15', { exact: true })).toBeVisible();
+  await page.getByLabel('Assumed home value').fill('450000');
+  await page.getByLabel('Deposit unit').selectOption('percent');
+  await expect(page.getByLabel('Assumed deposit')).toHaveValue('20');
+  await expect(
+    page.getByRole('cell', { name: '£405,000', exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: '£81,000', exact: true })
+  ).toBeVisible();
   await page.getByText('After 10 years', { exact: true }).click();
   await expect(
     page.getByRole('rowheader', { name: 'Mortgage principal repaid' }).last()
@@ -29,10 +38,10 @@ test('private estimates compare engine outputs and discard all selections', asyn
     path: `test-results/estimate-${info.project.name}.png`,
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Keep this private' }).click();
+  await page.getByRole('button', { name: 'Finish privately' }).click();
   await expect(page.getByText('Your estimate is closed')).toBeVisible();
   await page.getByRole('button', { name: 'Start a fresh estimate' }).click();
-  await expect(page.getByLabel('Hypothetical concession')).toHaveValue('10');
+  await expect(page.getByLabel('Assumed home value')).toHaveValue('500000');
   expect(writes).toEqual([]);
   expect(
     await page.evaluate(() => [localStorage.length, sessionStorage.length])

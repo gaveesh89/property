@@ -89,3 +89,38 @@ nav a { color: var(--soft); }
 .landlord-compare table th:first-child {width:32%;}
 .landlord-compare summary {cursor:pointer;padding-block:.65rem;}
 .landlord-compare .journey-actions {margin-block:1rem;}
+
+.renter-start, .renter-cost { padding-block: clamp(2rem,5vw,4rem); }
+.renter-start h1 { max-width: 24ch; font-size: clamp(2.4rem,5.4vw,4rem); }
+.renter-start h2, .renter-cost h2 { font-size: clamp(1.5rem,3vw,2rem); line-height: 1.18; margin-top: 2rem; }
+.renter-choice { display:flex; justify-content:space-between; align-items:center; gap:1rem; background:var(--card); border:1px solid var(--rule); border-radius:16px; margin:.7rem 0; padding:1rem 1.3rem; text-decoration:none; }
+.renter-choice:hover { border-color:var(--blue); }
+.renter-choice strong { font: 600 1.3rem/1.35 var(--heading),sans-serif; }
+.renter-choice div span { display:block; color:var(--soft); margin-top:.25rem; }
+.renter-choice > span { font-size:1.6rem; }
+.renter-start summary, .renter-cost summary { cursor:pointer; padding:.8rem 0; color:var(--blue); font-weight:600; }
+.renter-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); column-gap:1rem; }
+.renter-fields label { align-content:start; min-width:0; }
+.renter-fields input { min-width:0; }
+.article.renter-cost { max-width:100%; }
+.renter-cost table { font-variant-numeric:tabular-nums; background:var(--card); }
+.renter-cost :is(th,td):not(:first-child) { text-align:right; }
+.renter-cost table th:first-child { width:34%; }
+.renter-cost table :is(th,td) { padding:.7rem; }
+.renter-cost .result-total { background:var(--blue-soft); font-weight:600; }
+@media(max-width:650px) {
+ .renter-cost table {font-size:.82rem;}
+ .renter-cost table :is(th,td) {padding:.45rem .1rem;}
+ .renter-cost table tbody tr { display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .renter-cost table tbody th:first-child {grid-column:1/-1;width:100%;border:0;padding-bottom:0;}
+ .renter-cost table thead tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+ .renter-cost table thead th:first-child {position:absolute;clip-path:inset(50%);}
+ .renter-cost table :is(thead,tbody) {display:block;}
+ .renter-cost table {display:block;}
+}
+.cost-snapshot { background:var(--blue-soft); border-radius:16px; padding:1.3rem; margin:1rem 0; overflow-wrap:anywhere; }
+.cost-snapshot div { font:500 clamp(1.42rem,4vw,2rem)/1.25 var(--heading),sans-serif; letter-spacing:-.025em; }
+.cost-snapshot strong, .cost-snapshot small, .cost-snapshot a { display:block; }
+.cost-snapshot strong { margin-bottom:.45rem; }
+.cost-snapshot a { margin-top:.7rem; }
+.renter-cost thead { position:sticky; top:0; background:var(--card); }

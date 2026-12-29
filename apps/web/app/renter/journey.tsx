@@ -56,11 +56,12 @@ function savedAnswers(r?: Renter): Record<string, string> {
 }
 export function RenterJourney({
   initial,
+  start,
   onSaved,
-}: { initial?: Renter; onSaved?: () => void } = {}) {
+}: { start?: Route; initial?: Renter; onSaved?: () => void } = {}) {
   const router = useRouter();
   const [selected, setSelected] = useState<Route[]>(() =>
-    route.options.filter((r) => initial?.[r])
+    start ? [start] : route.options.filter((r) => initial?.[r])
   );
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     savedAnswers(initial)
@@ -76,9 +77,9 @@ export function RenterJourney({
     if (firstRender.current) firstRender.current = false;
     else heading.current?.focus();
   }, [index]);
-  const steps: Step[] = [
-    { id: 'routes', title: 'Which of these would you consider?' },
-  ];
+  const steps: Step[] = start
+    ? []
+    : [{ id: 'routes', title: 'Which of these would you consider?' }];
   if (selected.length > 1)
     steps.push({
       id: 'first',
@@ -88,14 +89,15 @@ export function RenterJourney({
   if (selected.includes('buy_current'))
     steps.push(
       { id: 'postcode', title: 'What is the postcode of the home you rent?' },
-      dateQuestion('buyTiming', 'When might you consider buying?'),
-      {
-        id: 'discussed',
-        title: 'Have you discussed a sale with your landlord?',
-        options: { ...yesNo, prefer_not: 'Prefer not to say' },
-        optional: true,
-      }
+      dateQuestion('buyTiming', 'When might you consider buying?')
     );
+  if (initial?.buy_current && selected.includes('buy_current'))
+    steps.push({
+      id: 'discussed',
+      title: 'Have you discussed a sale with your landlord?',
+      options: { ...yesNo, prefer_not: 'Prefer not to say' },
+      optional: true,
+    });
   if (selected.includes('rent_to_buy'))
     steps.push(
       {
@@ -144,7 +146,7 @@ export function RenterJourney({
     selected.includes('buy_current') ||
     (selected.includes('rent_to_buy') &&
       ['current', 'either'].includes(answers.location));
-  if (eligibleHome)
+  if (eligibleHome && start !== 'buy_current')
     steps.push({
       id: 'addAddress',
       title: 'Would you like a private check for this exact home?',
@@ -187,7 +189,9 @@ export function RenterJourney({
           postcode: a.postcode,
           timing: a.buyTiming,
           discussed: a.discussed || undefined,
-          ...(initial?.buy_current?.optionsFirst !== undefined ? {optionsFirst: initial.buy_current.optionsFirst} : {}),
+          ...(initial?.buy_current?.optionsFirst !== undefined
+            ? { optionsFirst: initial.buy_current.optionsFirst }
+            : {}),
         },
       }),
       ...(selected.includes('rent_to_buy') && {
@@ -302,10 +306,38 @@ export function RenterJourney({
   }
   return (
     <section className="article journey">
-      <p className="status">Renter preview · Use made-up details only</p>
+      {start && index === 0 && (
+        <Link
+          className="back"
+          href={start === 'buy_current' ? '/renter?route=current' : '/renter'}
+        >
+          ← Back
+        </Link>
+      )}
+      <p className="status">
+        {start ? choices[start] : 'Renter preview'} · Use made-up details only
+      </p>
       <h1 ref={heading} tabIndex={-1} id="question">
         {step.title}
       </h1>
+      {start === 'buy_current' && step.id === 'postcode' && (
+        <p>
+          We use this to understand interest in your area. This won’t start an
+          address check or contact your landlord.
+        </p>
+      )}
+      {start === 'rent_to_buy' && step.id === 'location' && (
+        <p>
+          After an agreed rental period, an owner may consider a sale. Timing
+          and pricing depend on their proposal.
+        </p>
+      )}
+      {start === 'new_build' && step.id === 'buildAreas' && (
+        <p>
+          The pilot has no available new builds yet. We’ll record where you’d
+          like to live.
+        </p>
+      )}
       <form onSubmit={advance} aria-labelledby="question" key={step.id}>
         {step.id === 'routes' ? (
           <fieldset aria-labelledby="question">

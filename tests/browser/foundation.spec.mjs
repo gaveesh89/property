@@ -38,7 +38,7 @@ for (const role of ['renter', 'landlord']) {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/${role}$`));
     if (role === 'landlord') await expect(page.getByRole('heading',{name:'Tell us about your property'})).toBeVisible();
-    else await expect(page.getByRole('heading', {name:'Which of these would you consider?'})).toBeVisible();
+    else await expect(page.getByRole('heading', {name:'Which route to owning a home would you like to explore?'})).toBeVisible();
   });
 }
 
