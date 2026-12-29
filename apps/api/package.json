@@ -1,0 +1,20 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "typecheck": "tsc --noEmit",
+    "build": "wrangler deploy --dry-run --outdir .wrangler/build"
+  },
+  "dependencies": {
+    "@stay-own/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5",
+    "miniflare": "5.20261203.0-beta",
+    "typescript": "~5.9.3",
+    "wrangler": "^4"
+  }
+}

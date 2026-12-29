@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local Wrangler. Use the same random value on both servers.
+WORKER_HMAC_SECRET=
+TURNSTILE_SECRET=

@@ -2,15 +2,22 @@
   "name": "stay-and-own",
   "private": true,
   "packageManager": "pnpm@10.34.9",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "pnpm --filter web dev",
-    "build": "pnpm --filter web build",
+    "build": "pnpm --filter api build && pnpm --filter web build",
     "start": "pnpm --filter web start",
-    "lint": "pnpm --filter web lint",
-    "typecheck": "pnpm --filter web typecheck",
-    "test": "node --test tests/copy.test.mjs",
+    "lint": "pnpm --filter web lint && eslint --config eslint.backend.config.mjs apps/api/src packages/shared/src",
+    "typecheck": "pnpm --filter api typecheck && pnpm --filter web typecheck",
+    "test": "pnpm --filter api build && node --conditions=react-server --test tests/*.test.mjs apps/api/tests/*.test.mjs",
     "test:e2e": "playwright test"
   },
-  "devDependencies": { "@axe-core/playwright": "^4", "@playwright/test": "1.65.2" }
+  "devDependencies": {
+    "@axe-core/playwright": "^4",
+    "@playwright/test": "1.65.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1"
+  }
 }
