@@ -26,7 +26,8 @@ function Services({
   profile,
   change,
   busy,
-}: { profile: ManagedProfile } & Controls) {
+  helpOnly = false,
+}: { profile: ManagedProfile; helpOnly?: boolean } & Controls) {
   const [copy, setCopy] = useState('');
   const [request, setRequest] = useState(false);
   return (
@@ -36,7 +37,7 @@ function Services({
         Requests go to the pilot team. No message goes to your landlord.{' '}
         {profile.responseTarget && 'Reply target · ' + profile.responseTarget}
       </p>
-      {(['help', 'reminder'] as const).map((task) => {
+      {(helpOnly ? (['help'] as const) : (['help', 'reminder'] as const)).map((task) => {
         const help = task === 'help';
         const open =
           profile.tasks?.includes(
@@ -71,6 +72,8 @@ function Services({
           </div>
         );
       })}
+      {!helpOnly && (
+        <>
       <h3>Landlord contact</h3>
       {profile.approach ? (
         <>
@@ -141,6 +144,15 @@ function Services({
         Copy landlord link
       </button>
       {copy && <p role="status">{copy}</p>}
+        </>
+      )}
+      {helpOnly && (
+        <p>
+          This help request does not contact your landlord, share your answers,
+          or authorise an introduction. Exact-home checks stay a separate
+          choice.
+        </p>
+      )}
     </section>
   );
 }
@@ -347,6 +359,59 @@ export function Dashboard({
   ...controls
 }: { profile: ManagedProfile } & Controls) {
   const r = profile.renter;
+  if (
+    !r &&
+    (profile.helpOnly || profile.tasks?.includes('renter_decision_help'))
+  )
+    return (
+      <div className="dashboard">
+        <div className="overview">
+          <div>
+            <strong>Help request saved</strong>
+            <p>
+              This is not a purchase interest. Your landlord has not been
+              contacted. You can add an interest later if you want to.
+            </p>
+          </div>
+          <a href="#renter-help">Review my help request →</a>
+        </div>
+        <nav aria-label="Dashboard shortcuts" className="shortcuts">
+          <a href="#renter-help">Help and requests</a>
+          <a href="#add">Next steps</a>
+          <a href="#account">Account</a>
+        </nav>
+        <Services
+          helpOnly
+          key={String(profile.tasks)}
+          profile={profile}
+          {...controls}
+        />
+        <h2>What can I do next?</h2>
+        <div className="panel" id="add">
+          <Link href="/renter/estimate#managed">
+            Compare renting with buying at full price, 5% less or 10% less →
+          </Link>
+          <p>
+            Start a fresh, private comparison. Your financial figures aren’t
+            saved.
+          </p>
+          <h3>Add an interest</h3>
+          <Link href="/renter?route=buy_current">Buy my current home</Link>
+          {route.options
+            .filter((k) => k !== 'buy_current')
+            .map((k) => (
+              <details key={k}>
+                <summary>{names[k]}</summary>
+                <SearchForm
+                  kind={k}
+                  busy={controls.busy}
+                  onSave={controls.change}
+                />
+              </details>
+            ))}
+        </div>
+      </div>
+    );
   const eligible =
     r?.buy_current ||
     ['current', 'either'].includes(r?.rent_to_buy?.location ?? '');
@@ -401,7 +466,9 @@ export function Dashboard({
         <>
           <nav aria-label="Dashboard shortcuts" className="shortcuts">
             {eligible && <a href="#checks">Home checks</a>}
-            {r.buy_current && <a href="#renter-help">Help and requests</a>}
+            {(r.buy_current || profile.helpOnly) && (
+              <a href="#renter-help">Help and requests</a>
+            )}
             <a href="#add">Next steps</a>
             <a href="#account">Account</a>
           </nav>
@@ -488,8 +555,9 @@ export function Dashboard({
               )}
             </div>
           )}
-          {r.buy_current && (
+          {(r.buy_current || profile.helpOnly) && (
             <Services
+              helpOnly={!r.buy_current}
               key={String(profile.approach)}
               profile={profile}
               {...controls}

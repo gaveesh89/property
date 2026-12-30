@@ -115,12 +115,55 @@ export async function verify(env: RenterEnv, proof: string) {
   batch.push(
     sql(
       `INSERT OR IGNORE INTO renter_signup_claims SELECT c.id,? FROM contacts c
-    WHERE c.email_normalised=? AND c.status='active' AND NOT EXISTS (SELECT 1 FROM renter_interests i WHERE i.contact_id=c.id)`,
+    WHERE c.email_normalised=? AND c.status='active' AND NOT EXISTS (SELECT 1 FROM renter_interests i WHERE i.contact_id=c.id)
+    AND (?=0 OR NOT EXISTS (SELECT 1 FROM help_enquiries h WHERE h.contact_id=c.id))`,
       id,
-      r.email
+      r.email,
+      Number(!!r.helpOnly)
     )
   );
-  batch.push(...renterWrites(env, r, id, property));
+  if (r.helpOnly) {
+    batch.push(
+      sql(
+        `INSERT OR IGNORE INTO help_enquiries(contact_id,created_at)
+      SELECT c.id,unixepoch() FROM contacts c
+      WHERE c.email_normalised=? AND c.status='active'`,
+        r.email
+      ),
+      sql(
+        `INSERT OR IGNORE INTO follow_ups(id,contact_id,purpose,created_at)
+      SELECT ?,c.id,'renter_decision_help',unixepoch() FROM contacts c
+      WHERE c.email_normalised=? AND c.status='active'
+      AND NOT EXISTS(SELECT 1 FROM follow_ups WHERE contact_id=c.id AND purpose='renter_decision_help' AND completed_at IS NULL)`,
+        crypto.randomUUID(),
+        r.email
+      ),
+      sql(
+        `INSERT OR IGNORE INTO registration_sources
+      SELECT c.id,'renter','unknown' FROM contacts c
+      WHERE c.email_normalised=? AND c.status='active'`,
+        r.email
+      )
+    );
+    for (const [purpose, granted] of [
+      ['service', 1],
+      ['marketing', Number(r.marketing)],
+    ] as const) {
+      batch.push(
+        sql(
+          `INSERT INTO consent_events(contact_id,purpose,granted,wording_version,timestamp)
+        SELECT c.id,?,?,?,unixepoch() FROM contacts c
+        WHERE c.email_normalised=? AND c.status='active'
+        AND EXISTS(SELECT 1 FROM renter_signup_claims WHERE claim_id=? AND contact_id=c.id)`,
+          purpose,
+          granted,
+          'phase3-review-v1',
+          r.email,
+          id
+        )
+      );
+    }
+  } else batch.push(...renterWrites(env, r, id, property));
   if (r.buy_current)
     batch.push(
       sql(
@@ -148,7 +191,10 @@ export async function verify(env: RenterEnv, proof: string) {
   batch.push(
     sql(
       `INSERT INTO landlord_sessions SELECT ?,c.id,unixepoch()+1800,'renter' FROM active_contacts c
-   WHERE c.email_normalised=? AND EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=c.id)
+   WHERE c.email_normalised=? AND (
+     EXISTS(SELECT 1 FROM renter_interests WHERE contact_id=c.id)
+     OR EXISTS(SELECT 1 FROM help_enquiries WHERE contact_id=c.id)
+   )
    AND (c.id=? OR unixepoch()<?)`,
       await hash(session),
       r.email,
@@ -178,7 +224,27 @@ export async function verify(env: RenterEnv, proof: string) {
     route: string;
     outside_launch_area: number | null;
   }>();
-  if (!rows.results.length) return new Response(null, { status: 410 });
+  if (!rows.results.length) {
+    const help = await sql(
+      `SELECT c.first_name FROM contacts c JOIN help_enquiries h ON h.contact_id=c.id
+      WHERE c.email_normalised=? AND c.status='active'`,
+      r.email
+    ).first<{ first_name: string }>();
+    if (!help) return new Response(null, { status: 410 });
+    return Response.json(
+      {
+        role: 'renter',
+        session,
+        existing,
+        helpOnly: true,
+        next: 'help',
+        firstName: help.first_name,
+        routes: [],
+        outside: false,
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
   return Response.json(
     {
       role: 'renter',
@@ -186,12 +252,15 @@ export async function verify(env: RenterEnv, proof: string) {
       existing,
       searchDraft:
         existing &&
+        r.firstChoice &&
         r.firstChoice !== 'buy_current' &&
         !rows.results.some((i) => i.route === r.firstChoice)
           ? { [r.firstChoice]: r[r.firstChoice] }
           : undefined,
       requestedSearch:
-        r.firstChoice === 'buy_current' ? undefined : r.firstChoice,
+        !r.firstChoice || r.firstChoice === 'buy_current'
+          ? undefined
+          : r.firstChoice,
       addPurchase:
         !!r.buy_current && !rows.results.some((x) => x.route === 'buy_current'),
       next: r.buy_current?.next,

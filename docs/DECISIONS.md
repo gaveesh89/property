@@ -135,3 +135,12 @@ Use AGENTS.md for stable working instructions and docs/PROJECT_STATUS.md for the
 - Read landlord cash released from the completion calculation. If a sale completes after year 1, say that year 1 wealth still includes the property.
 - Treat blank landlord tax as excluded, and say that the results are not complete after-tax figures.
 - Do not add the £12,060 illustration to the calculator interface.
+
+## Phase 8 Increment 8.3 · Help-only enquiries and conditional timing
+
+- Store a help-only enquiry in `help_enquiries`, not in `renter_interests`. Verification creates a renter session and a `renter_decision_help` follow-up. It does not create a home, checks or purchase preferences.
+- Count help-only records separately. Exclude them from current-renter and purchase-demand counts until the person later saves a purchase or search interest.
+- Keep exact-home checks, reminders and landlord-approach permission on the existing purchase path. A help request does not grant those permissions.
+- Keep the existing `depends` timing value. Show private copy that conditional timing does not contact the landlord, share answers or authorise an introduction.
+- Allow a verified renter to request help after withdrawing a current-home interest. If no interests remain, record a help enquiry so the request stays outside purchase demand.
+- Do not add income, savings, bank, ID, date of birth, upload or protected-characteristic fields.

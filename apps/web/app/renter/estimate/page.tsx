@@ -477,7 +477,7 @@ export default function Estimate() {
         ·{' '}
         <Link
           onClick={handoff}
-          href="/renter?route=buy_current&from=comparison&next=help"
+          href="/renter?route=help&from=comparison"
         >
           Get help
         </Link>

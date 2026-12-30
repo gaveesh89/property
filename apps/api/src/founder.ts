@@ -72,7 +72,7 @@ const queries: Record<Tab, string> = {
   opportunities:
     transactionRows +
     ' WHERE t.introduction_id IS NULL AND t.compatible=1 AND t.exact_home=1',
-  people: `SELECT c.id,c.first_name name,c.email_normalised email,(SELECT group_concat(route,', ') FROM renter_interests WHERE contact_id=c.id) renter_routes,(SELECT count(DISTINCT property_id) FROM landlord_offers WHERE contact_id=c.id) properties,(SELECT route FROM renter_interests WHERE contact_id=c.id AND is_first_choice=1) first_choice,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='service' ORDER BY id DESC LIMIT 1) service,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='marketing' ORDER BY id DESC LIMIT 1) marketing,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1) approach_permission FROM active_contacts c`,
+  people: `SELECT c.id,c.first_name name,c.email_normalised email,coalesce((SELECT group_concat(route,', ') FROM renter_interests WHERE contact_id=c.id),CASE WHEN EXISTS(SELECT 1 FROM help_enquiries WHERE contact_id=c.id) THEN 'help_only' END) renter_routes,(SELECT count(DISTINCT property_id) FROM landlord_offers WHERE contact_id=c.id) properties,coalesce((SELECT route FROM renter_interests WHERE contact_id=c.id AND is_first_choice=1),CASE WHEN EXISTS(SELECT 1 FROM help_enquiries WHERE contact_id=c.id) THEN 'help_only' END) first_choice,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='service' ORDER BY id DESC LIMIT 1) service,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='marketing' ORDER BY id DESC LIMIT 1) marketing,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1) approach_permission FROM active_contacts c`,
   properties: `SELECT o.id,p.id property_id,c.first_name owner,p.postcode_district district,trim(coalesce(p.flat_unit,'')||' '||p.building||' '||p.street||', '||p.postcode) address,p.occupancy,o.route,o.rank,o.terms_status,o.terms_json terms FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id JOIN properties p ON p.id=o.property_id`,
   transactions: transactionRows,
   possible:
@@ -84,6 +84,7 @@ const queries: Record<Tab, string> = {
 };
 const totals = `SELECT ${demand}
 (SELECT count(DISTINCT i.contact_id) FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id) renters,
+(SELECT count(*) FROM help_enquiries h JOIN active_contacts c ON c.id=h.contact_id WHERE NOT EXISTS(SELECT 1 FROM renter_interests i WHERE i.contact_id=h.contact_id)) help_only,
 (SELECT count(DISTINCT o.property_id) FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id) properties,
 (SELECT count(DISTINCT o.property_id) FROM current_proposals o JOIN active_contacts c ON c.id=o.contact_id) usable,
 (SELECT count(DISTINCT subject) FROM pilot_usage WHERE event='estimate') estimates,
@@ -107,6 +108,7 @@ const breakdown = [
   `SELECT 'First usable save by path' category,path label,count(DISTINCT f.property_id) total FROM first_usable_path f JOIN landlord_offers o ON o.property_id=f.property_id JOIN active_contacts c ON c.id=o.contact_id GROUP BY path`,
   `SELECT role||' registration source' category,coalesce(s.source,'unknown') label,count(*) total FROM (
    SELECT DISTINCT 'renter' role,i.contact_id FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id UNION ALL
+   SELECT DISTINCT 'renter',h.contact_id FROM help_enquiries h JOIN active_contacts c ON c.id=h.contact_id WHERE NOT EXISTS(SELECT 1 FROM renter_interests i WHERE i.contact_id=h.contact_id) UNION ALL
    SELECT DISTINCT 'landlord',o.contact_id FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id
   ) registrations LEFT JOIN registration_sources s USING(role,contact_id) GROUP BY role,2`,
   `SELECT 'All selected renter routes' category,i.route label,count(DISTINCT c.id) total FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id GROUP BY i.route`,

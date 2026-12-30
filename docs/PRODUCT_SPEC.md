@@ -18,7 +18,7 @@ If this file conflicts with privacy or legal rules, those rules win. Brand wordi
 
 ## 1. Scope
 
-**Implemented:** landing page; renter journeys for current home, rent-first and new build; private renter cost comparison; landlord registration and terms; landlord keep-versus-sell comparison; email verification; private property records; invitation links; preference management, withdrawal and deletion; permission-based follow-up; founder dashboard; local synthetic testing inbox; draft privacy, terms, contact and “how we earn” pages.
+**Implemented:** landing page; renter journeys for current home, rent-first and new build; help-only renter enquiries; private renter cost comparison; landlord registration and terms; landlord keep-versus-sell comparison; email verification; private property records; invitation links; preference management, withdrawal and deletion; permission-based follow-up; founder dashboard; local synthetic testing inbox; draft privacy, terms, contact and “how we earn” pages.
 
 **Still not built, and not approved in Phase 8:** user accounts or passwords; automated matching scores; chat or messaging between parties; payments; document upload; property listings or search; developer or partner portals; AI features; native app; live customer registration; live introductions; live email to real people.
 
@@ -45,15 +45,15 @@ Launch area remains London. Other UK postcodes may be accepted, labelled `outsid
 
 ## 3. Renter journey
 
-**Implemented.** A renter starts one route at a time: buy the current home, rent first, or consider a new build. Existing profile editing can retain more than one interest.
+**Implemented.** A renter starts one route at a time: buy the current home, rent first, or consider a new build. Existing profile editing can retain more than one interest. A renter can also save a help-only enquiry without creating a current-home purchase interest.
 
 Current-home registration asks for postcode and purchase timing, then first name, email, age confirmation and privacy acceptance. Marketing remains a separate unticked choice. Exact-home checks require a later, separate permission and occupancy confirmation. A postcode alone never creates a match.
 
+A help-only enquiry asks for first name, email, age confirmation and privacy acceptance. It does not ask for a postcode or purchase timing, and it is excluded from purchase-demand counts.
+
+If purchase timing is **It depends on the price and terms**, that answer stays private. It does not contact the landlord, disclose the renter’s answers, or authorise an introduction.
+
 Beside current-home submission: **“Your landlord will only hear from us if you ask us to contact them.”**
-
-**Implemented limitation.** Help and exact-home checks currently require a saved current-home interest. Increment 8.3 is the approved place to separate help-only enquiries from purchase demand.
-
-**Approved later work:** Increment 8.2 asks buyer status before applying first-time buyer stamp duty. Increment 8.3 remains the place for private clarification when a renter’s timing depends on price.
 
 ## 4. Landlord journey
 

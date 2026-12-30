@@ -5,6 +5,7 @@ export const demand = `
 (SELECT count(*) FROM monitored WHERE dwelling IS NULL) unclear,
 (SELECT count(*) FROM monitored) checking,
 (SELECT count(DISTINCT i.contact_id) FROM renter_interests i JOIN active_contacts c ON c.id=i.contact_id WHERE route='buy_current' OR current_or_other IN ('current','either')) current_renters,
+(SELECT count(*) FROM help_enquiries h JOIN active_contacts c ON c.id=h.contact_id WHERE NOT EXISTS(SELECT 1 FROM renter_interests i WHERE i.contact_id=h.contact_id)) help_only,
 (SELECT count(*) FROM follow_ups f JOIN active_contacts c ON c.id=f.contact_id WHERE purpose='approach_landlord' AND completed_at IS NULL) approaches,
 (SELECT count(*) FROM live_notices WHERE response='question' AND answered IS NULL) questions,
 (SELECT count(DISTINCT t.dwelling) FROM review_context t JOIN registration_sources s ON s.contact_id=t.landlord_id AND s.role='landlord' AND s.source='independent' WHERE t.compatible=1 AND t.exact_home=1) independent,
