@@ -26,6 +26,9 @@ function Comparison({ price }: { price?: number }) {
   const [value, setValue] = useState('');
   const [cash, setCash] = useState('10');
   const [rate, setRate] = useState('5');
+  const [buyer, setBuyer] = useState<'unknown' | 'first_time' | 'standard'>(
+    'unknown'
+  );
   const amount = price ?? Number(value);
   const result =
     amount > 0 &&
@@ -40,6 +43,7 @@ function Comparison({ price }: { price?: number }) {
       ? estimate(
           {
             price: amount,
+            value: amount,
             deposit: +cash,
             percentage: true,
             rate: +rate,
@@ -47,6 +51,7 @@ function Comparison({ price }: { price?: number }) {
             rent: +rent,
             growth: 0,
             extras: 0,
+            buyer,
           },
           0
         )
@@ -93,10 +98,26 @@ function Comparison({ price }: { price?: number }) {
           onChange={(e) => setRate(e.target.value)}
         />
       </label>
+      <label className="entry">
+        Buyer status for stamp duty
+        <select
+          value={buyer}
+          onChange={(e) =>
+            setBuyer(e.target.value as 'unknown' | 'first_time' | 'standard')
+          }
+        >
+          <option value="unknown">Not sure yet</option>
+          <option value="first_time">First-time buyer</option>
+          <option value="standard">Not a first-time buyer</option>
+        </select>
+      </label>
       {result ? (
         <p>
-          At {money(amount)}, estimated upfront cash is {money(result.upfront)}.
-          Monthly ownership costs are {money(result.monthly)}, including{' '}
+          At {money(amount)}, estimated upfront cash is{' '}
+          {result.upfront === null
+            ? 'not shown until buyer status is chosen'
+            : money(result.upfront)}
+          . Monthly ownership costs are {money(result.monthly)}, including{' '}
           {money(result.payment)} mortgage repayment and estimated upkeep.
           That’s {money(Math.abs(result.monthly - Number(rent)))}{' '}
           {result.monthly >= +rent ? 'more' : 'less'} than rent. Insurance,

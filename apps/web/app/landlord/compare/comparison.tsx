@@ -151,6 +151,8 @@ export function Comparison({
   const tenantPrice = a.value * (1 - a.concession / 100);
   const tenant = (m: number) => sell(a, 'tenant', tenantPrice, m);
   const market = (price: number, m: number) => sell(a, 'market', price, m);
+  const tenantCompletion = Math.max(a.tenantMonths, 0);
+  const marketCompletion = Math.max(a.marketMonths, 0);
   const range = (lo: number, hi: number) =>
     Math.round(lo) === Math.round(hi)
       ? money(lo)
@@ -248,9 +250,10 @@ export function Comparison({
       <details>
         <summary>Optional tax estimates</summary>
         <p>
-          Leave unknown amounts blank. Enter zero only when you want to model
-          zero tax. The disposal estimate applies to all three sales, including
-          an assumed sale at the end of the holding period.
+          Leave unknown amounts blank. Blank tax is excluded from the figures.
+          Enter zero only when you want to model zero tax. The disposal estimate
+          applies to all three sales, including an assumed sale at the end of
+          the holding period.
         </p>
         {controls(taxes)}
       </details>
@@ -268,11 +271,16 @@ export function Comparison({
           </p>
           <p>
             {taxes.some(([k]) => a[k] === null)
-              ? 'Before any tax you left unknown. After-tax results are incomplete.'
+              ? 'Tax is excluded from these figures because one or more tax amounts are unknown. These are not complete after-tax results.'
               : 'Includes your entered tax estimates.'}
           </p>
           <table>
-            <caption>Estimated amounts in pounds</caption>
+            <caption>
+              Estimated amounts in pounds
+              {taxes.some(([k]) => a[k] === null)
+                ? ', excluding unknown tax'
+                : ''}
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Measure</th>
@@ -291,19 +299,19 @@ export function Comparison({
               {row(
                 'Cash released at completion',
                 '—',
-                money(tenant(12).invested),
+                money(tenant(tenantCompletion).invested),
                 range(
-                  market(a.marketLow, 12).invested,
-                  market(a.marketHigh, 12).invested
+                  market(a.marketLow, marketCompletion).invested,
+                  market(a.marketHigh, marketCompletion).invested
                 )
               )}
               {row(
                 'Extra cash needed at completion',
                 '—',
-                money(tenant(12).shortfall),
+                money(tenant(tenantCompletion).shortfall),
                 range(
-                  market(a.marketHigh, 12).shortfall,
-                  market(a.marketLow, 12).shortfall
+                  market(a.marketHigh, marketCompletion).shortfall,
+                  market(a.marketLow, marketCompletion).shortfall
                 )
               )}
               {row(
@@ -329,6 +337,9 @@ export function Comparison({
             </tbody>
           </table>
           <p>
+            Cash released is the amount left after the mortgage and selling
+            costs at the entered completion month. If a sale completes after
+            year 1, the year 1 wealth figure still includes the property.
             End wealth includes remaining property equity or sale proceeds and
             retained cash. Mortgage principal repaid reduces the outstanding
             balance. An assumed investment return starts at completion and

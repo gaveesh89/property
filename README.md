@@ -69,8 +69,10 @@ Open `/renter/estimate` to review the synthetic comparison directly. After verif
 
 Open `/landlord/compare` to try the synthetic example. In landlord management, choose the property and select **Compare keeping and selling this property** to use its occupancy and eligible proposal routes. Change the completion month, mortgage, costs and reinvestment assumptions to compare year-one income with five- and ten-year wealth. Drafting terms copies only the selected proposal fields into the private terms form. Save explicitly to record a version. Apply local migrations before saving proposals.
 
+The renter comparison asks for purchase price, estimated value and buyer status. Stamp duty stays blank until buyer status is chosen. A lower purchase price does not automatically reduce estimated value.
+
 The illustrative five-year tenant-sale comparison used in Phase 8 is documented in [FINANCIAL_MODELS.md](docs/FINANCIAL_MODELS.md). It is not a default calculator example and it is not a fee.
 
 ## Phase 8
 
-Increment 8.1 reconciles documentation and prepares validation. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.
+Increment 8.1 reconciles documentation and prepares validation. Increment 8.2 corrects the private calculators. Later increments are listed in [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) and [VALIDATION_PLAN.md](docs/VALIDATION_PLAN.md). Stop after each increment for founder review. Do not enable live registration, live introductions, payments or outreach.

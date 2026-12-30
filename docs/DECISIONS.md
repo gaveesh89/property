@@ -125,3 +125,13 @@ Use AGENTS.md for stable working instructions and docs/PROJECT_STATUS.md for the
 - Record known calculator and presentation limits for Increment 8.2 rather than correcting them here.
 - Research may start from the interview guides before later code increments finish. Research does not open live registration or outreach.
 - A documentation-only pull request still runs lint, typecheck and tests. Screenshots are unnecessary because the interface does not change.
+
+## Phase 8 Increment 8.2 · Calculator corrections
+
+- Ask buyer status before showing stamp duty. Until the status is known, withhold duty and cash needed upfront. Do not assume first-time buyer relief.
+- Use current English SDLT rates for a single home. Apply first-time buyer relief only when that status is chosen and the purchase price is £500,000 or less. Leave additional-property and non-resident rates out of this increment.
+- Keep purchase price, estimated value and later resale separate. A lower purchase price does not automatically reduce estimated value. Growth and upkeep start from estimated value.
+- Keep the Home Decision File fixtures as a regression path only when estimated value equals the purchase price and first-time buyer relief applies.
+- Read landlord cash released from the completion calculation. If a sale completes after year 1, say that year 1 wealth still includes the property.
+- Treat blank landlord tax as excluded, and say that the results are not complete after-tax figures.
+- Do not add the £12,060 illustration to the calculator interface.
