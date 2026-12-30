@@ -9,3 +9,7 @@ PILOT_POSTCODES=SW1A 1AA
 ADMIN_EMAILS=
 # Optional staffed reply target shown on private help screens
 HELP_RESPONSE_TARGET=
+# Introduction mode is disabled, simulation or live. Keep simulation.
+# Live cannot be enabled by this setting or by INTRODUCTIONS_ENABLED.
+INTRODUCTION_MODE=simulation
+INTRODUCTIONS_ENABLED=false

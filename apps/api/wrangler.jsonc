@@ -15,6 +15,7 @@
   },
   "vars": {
     "TURNSTILE_HOSTNAME": "localhost",
+    "INTRODUCTION_MODE": "simulation",
     "INTRODUCTIONS_ENABLED": "false"
   },
   "d1_databases": [
@@ -30,6 +31,7 @@
       "name": "stay-own-api-preview",
       "vars": {
         "TURNSTILE_HOSTNAME": "",
+        "INTRODUCTION_MODE": "simulation",
         "INTRODUCTIONS_ENABLED": "false"
       },
       "d1_databases": [
@@ -46,6 +48,7 @@
       "name": "stay-own-api-production",
       "vars": {
         "TURNSTILE_HOSTNAME": "",
+        "INTRODUCTION_MODE": "simulation",
         "INTRODUCTIONS_ENABLED": "false"
       },
       "d1_databases": [

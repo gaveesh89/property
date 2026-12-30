@@ -1,9 +1,16 @@
 import { demand, activity } from './metrics.ts';
 import { hash, hex, type RenterEnv } from './renter.ts';
-import { type Command, type Tab, type Row } from '@stay-own/shared/founder';
+import {
+  liveIntroductionsAvailable,
+  resolveIntroductionMode,
+  type Command,
+  type Tab,
+  type Row,
+} from '@stay-own/shared/founder';
 export interface FounderEnv extends RenterEnv {
   ADMIN_EMAILS?: string;
   INTRODUCTIONS_ENABLED?: string;
+  INTRODUCTION_MODE?: string;
 }
 const json = (data: unknown) =>
   Response.json(data, { headers: { 'Cache-Control': 'no-store' } });
@@ -63,7 +70,8 @@ n.delivered,n.programme_start,n.opened,n.response,n.answered,n.revoked,t.renter,
  coalesce((SELECT finding FROM finance_reviews WHERE match_id=t.id ORDER BY id DESC LIMIT 1),json_extract(t.checks,'$.finance'),'unknown') finance,t.route,t.terms,t.version,t.review_id,t.checks,t.disposition,t.blocker,t.reviewed_at,t.reviewer,t.compatible,t.renter_permission,t.landlord_permission,t.introduction_id,
  (SELECT group_concat(role||' '||figures,'; ') FROM completed_research WHERE introduction_id=t.introduction_id) optional_research,
  (SELECT outcome FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY rowid DESC LIMIT 1) outcome,
- (SELECT stall_reason FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY rowid DESC LIMIT 1) stall_reason FROM review_context t LEFT JOIN opportunity_notices n ON n.review_id=t.review_id`;
+ (SELECT stall_reason FROM outcomes WHERE introduction_id=t.introduction_id ORDER BY rowid DESC LIMIT 1) stall_reason,
+ (SELECT kind FROM introductions WHERE id=t.introduction_id) introduction_kind FROM review_context t LEFT JOIN opportunity_notices n ON n.review_id=t.review_id`;
 const queries: Record<Tab, string> = {
   clarify: `SELECT DISTINCT p.id,CASE WHEN m.contact_id IS NULL THEN 'Owner' ELSE 'Renter' END role,p.type,p.flat_unit,p.building,p.street,p.postcode,
   CASE WHEN coalesce(trim(p.flat_unit),'')='' AND coalesce(p.type,'house')='house' THEN 'Confirm whole home or request unit' ELSE 'Request a corrected unit' END next_step
@@ -73,6 +81,7 @@ const queries: Record<Tab, string> = {
     transactionRows +
     ' WHERE t.introduction_id IS NULL AND t.compatible=1 AND t.exact_home=1',
   people: `SELECT c.id,c.first_name name,c.email_normalised email,coalesce((SELECT group_concat(route,', ') FROM renter_interests WHERE contact_id=c.id),CASE WHEN EXISTS(SELECT 1 FROM help_enquiries WHERE contact_id=c.id) THEN 'help_only' END) renter_routes,(SELECT count(DISTINCT property_id) FROM landlord_offers WHERE contact_id=c.id) properties,coalesce((SELECT route FROM renter_interests WHERE contact_id=c.id AND is_first_choice=1),CASE WHEN EXISTS(SELECT 1 FROM help_enquiries WHERE contact_id=c.id) THEN 'help_only' END) first_choice,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='service' ORDER BY id DESC LIMIT 1) service,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='marketing' ORDER BY id DESC LIMIT 1) marketing,(SELECT granted FROM consent_events WHERE contact_id=c.id AND purpose='approach_landlord' ORDER BY id DESC LIMIT 1) approach_permission FROM active_contacts c`,
+  help_only: `SELECT c.id,c.first_name name,c.email_normalised email,h.created_at requested FROM help_enquiries h JOIN active_contacts c ON c.id=h.contact_id WHERE NOT EXISTS(SELECT 1 FROM renter_interests i WHERE i.contact_id=h.contact_id)`,
   properties: `SELECT o.id,p.id property_id,c.first_name owner,p.postcode_district district,trim(coalesce(p.flat_unit,'')||' '||p.building||' '||p.street||', '||p.postcode) address,p.occupancy,o.route,o.rank,o.terms_status,o.terms_json terms FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id JOIN properties p ON p.id=o.property_id`,
   transactions: transactionRows,
   possible:
@@ -100,6 +109,8 @@ const totals = `SELECT ${demand}
 (SELECT count(*) FROM review_context WHERE compatible=1 AND exact_home=1) compatible,
 (SELECT count(*) FROM live_notices WHERE response='discuss' AND renter_permission=1 AND landlord_permission=1) permitted,
 (SELECT count(*) FROM founder_transactions WHERE introduction_id IS NOT NULL) introductions,
+(SELECT count(*) FROM founder_transactions t JOIN introductions n ON n.id=t.introduction_id WHERE n.kind='simulation') simulated_introductions,
+(SELECT count(*) FROM founder_transactions t JOIN introductions n ON n.id=t.introduction_id WHERE n.kind='live') live_introductions,
 (SELECT count(DISTINCT t.introduction_id) FROM founder_transactions t JOIN outcomes u ON u.introduction_id=t.introduction_id AND u.outcome='conversation_held') conversations`;
 const breakdown = [
   ...activity,
@@ -123,11 +134,13 @@ const breakdown = [
   `SELECT 'Earliest purchase (months)' category,coalesce(json_extract(o.terms_json,'$.months'),'Unspecified') label,count(DISTINCT property_id) total FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id WHERE route='later_purchase' GROUP BY 2`,
   `SELECT 'Concession expiry' category,coalesce(json_extract(o.terms_json,'$.concession.until'),'Unspecified') label,count(DISTINCT property_id) total FROM landlord_offers o JOIN active_contacts c ON c.id=o.contact_id WHERE route='sell_to_tenant' GROUP BY 2`,
   `SELECT 'Outcome' category,u.outcome label,count(DISTINCT t.introduction_id) total FROM founder_transactions t JOIN outcomes u ON u.introduction_id=t.introduction_id GROUP BY u.outcome`,
+  `SELECT 'Introduction kind' category,n.kind label,count(*) total FROM founder_transactions t JOIN introductions n ON n.id=t.introduction_id GROUP BY n.kind`,
 ];
 const columns: Record<Tab, string[]> = {
   clarify: ['id', 'role', 'next_step'],
   opportunities: ['id', 'status', 'delivered', 'opened', 'response', 'revoked'],
   people: ['id', 'properties', 'service', 'marketing', 'approach_permission'],
+  help_only: ['id', 'requested'],
   properties: [
     'id',
     'property_id',
@@ -141,6 +154,7 @@ const columns: Record<Tab, string[]> = {
     'status',
     'renter_permission',
     'landlord_permission',
+    'introduction_kind',
     'outcome',
     'stall_reason',
   ],
@@ -212,12 +226,18 @@ export async function founder(env: FounderEnv, session: string, cmd: Command) {
         }
       );
     }
+    const introductionMode = resolveIntroductionMode(
+      env.INTRODUCTION_MODE,
+      env.INTRODUCTIONS_ENABLED
+    );
     return json({
       counts: batch[3].results[0],
       breakdown: batch.slice(5).flatMap((result) => result.results),
       rows: batch[2].results,
       total: batch[4].results[0].total,
-      enabled: false,
+      enabled: introductionMode === 'simulation',
+      introductionMode,
+      liveAvailable: liveIntroductionsAvailable,
     });
   }
   let mutation: D1PreparedStatement;
@@ -297,10 +317,17 @@ export async function founder(env: FounderEnv, session: string, cmd: Command) {
     ]);
     return empty(results[0].meta.changes ? 204 : 409);
   } else if (cmd.kind === 'introduce') {
+    if (
+      resolveIntroductionMode(
+        env.INTRODUCTION_MODE,
+        env.INTRODUCTIONS_ENABLED
+      ) !== 'simulation'
+    )
+      return empty(409);
     const results = await db.batch([
       sql('INSERT INTO introduction_gate VALUES(?)', cmd.id),
       sql(
-        `INSERT OR IGNORE INTO introductions SELECT ?,id,renter_event,landlord_event,unixepoch() FROM live_notices WHERE id=? AND review_id=? AND response='discuss' AND renter_permission=1 AND landlord_permission=1 AND introduction_id IS NULL`,
+        `INSERT OR IGNORE INTO introductions(id,match_id,renter_permission,landlord_permission,created_at,kind) SELECT ?,id,renter_event,landlord_event,unixepoch(),'simulation' FROM live_notices WHERE id=? AND review_id=? AND response='discuss' AND renter_permission=1 AND landlord_permission=1 AND introduction_id IS NULL`,
         crypto.randomUUID(),
         cmd.id,
         cmd.review

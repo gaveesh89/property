@@ -7,6 +7,7 @@ export const tabs = z.enum([
   'clarify',
   'opportunities',
   'people',
+  'help_only',
   'properties',
   'transactions',
   'possible',
@@ -16,6 +17,22 @@ export const tabs = z.enum([
   'new_build',
 ]);
 export type Tab = z.infer<typeof tabs>;
+export const introductionModes = ['disabled', 'simulation', 'live'] as const;
+export type IntroductionMode = (typeof introductionModes)[number];
+export const introductionMode = z.enum(introductionModes);
+/** Live introductions stay unavailable until a later approved release. */
+export const liveIntroductionsAvailable = false;
+export function resolveIntroductionMode(
+  requested?: string | null,
+  _legacyIntroductionsEnabled?: string | null
+): IntroductionMode {
+  // INTRODUCTIONS_ENABLED is not a live-introduction switch and is ignored.
+  void _legacyIntroductionsEnabled;
+  const value = (requested ?? '').trim().toLowerCase();
+  if (value === 'disabled') return 'disabled';
+  if (value === 'live' && liveIntroductionsAvailable) return 'live';
+  return 'simulation';
+}
 const id = z.string().min(1).max(80);
 export const stall = z.enum([
   'price',
@@ -96,4 +113,6 @@ export interface Dashboard {
   rows: Row[];
   total: number;
   enabled: boolean;
+  introductionMode: IntroductionMode;
+  liveAvailable: boolean;
 }

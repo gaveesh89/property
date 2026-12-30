@@ -19,6 +19,7 @@ const tabNames: Record<Tab, string> = {
   clarify: 'Address clarification',
   opportunities: 'Opportunities',
   people: 'People',
+  help_only: 'Help-only enquiries',
   properties: 'Properties',
   transactions: 'Potential transactions',
   possible: 'Possible matches',
@@ -30,10 +31,18 @@ const tabNames: Record<Tab, string> = {
 const headlines = {
   homes: 'Distinct homes with active purchase interest',
   renters: 'Verified renters',
+  help_only: 'Help-only enquiries',
   properties: 'Landlord properties',
   usable: 'Properties with usable terms',
   permitted: 'Cases with both permissions current',
   introductions: 'Introductions simulated',
+};
+const modeCopy: Record<Dashboard['introductionMode'], string> = {
+  disabled:
+    'Introduction mode: Disabled. No introduction can be recorded.',
+  simulation:
+    'Introduction mode: Simulation. Simulated introductions still need current review and both permissions. Live introductions are unavailable.',
+  live: 'Introduction mode: Live. This mode is unavailable in the current pilot.',
 };
 async function post(path: string, payload: unknown) {
   return fetch('/api/' + path, {
@@ -63,10 +72,12 @@ function RecordActions({
   row,
   tab,
   run,
+  introductionMode,
 }: {
   row: Row;
   tab: Tab;
   run: (c: Command) => Promise<boolean>;
+  introductionMode: Dashboard['introductionMode'];
 }) {
   const [action, select] = useState(''),
     [checked, check] = useState(false),
@@ -145,7 +156,8 @@ function RecordActions({
               ...(row.delivered && !row.revoked
                 ? { retract: 'Withdraw simulated notice' }
                 : {}),
-              ...(row.response === 'discuss' &&
+              ...(introductionMode === 'simulation' &&
+              row.response === 'discuss' &&
               !row.revoked &&
               row.compatible &&
               row.renter_permission &&
@@ -371,8 +383,9 @@ function Measures({ data }: { data: Dashboard }) {
         clarification.
       </p>
       <p>
-        {c.help_only ?? 0} help-only {c.help_only === 1 ? 'enquiry is' : 'enquiries are'}{' '}
-        saved separately from purchase demand.
+        {c.help_only ?? 0} help-only{' '}
+        {c.help_only === 1 ? 'enquiry is' : 'enquiries are'} saved separately
+        from purchase demand. Open Help-only enquiries to review those records.
       </p>
       <p>
         {c.independent ?? 0} of {c.homes ?? 0} monitored homes have a compatible
@@ -384,7 +397,8 @@ function Measures({ data }: { data: Dashboard }) {
       </p>
       <p>
         {c.conversations ?? 0} of {c.introductions ?? 0} introduced cases
-        reached a conversation.
+        reached a conversation. {c.simulated_introductions ?? 0} simulated ·{' '}
+        {c.live_introductions ?? 0} live.
       </p>
       <h3>Private comparisons</h3>
       <p>
@@ -613,7 +627,9 @@ export default function Page() {
             </p>
             <p>
               Conversations held on {data.counts.conversations} of{' '}
-              {data.counts.introductions} simulated introductions.
+              {data.counts.introductions} introductions.{' '}
+              {data.counts.simulated_introductions ?? 0} simulated ·{' '}
+              {data.counts.live_introductions ?? 0} live.
             </p>
             {data.breakdown.map((r) => (
               <p key={String(r.category) + ':' + r.label}>
@@ -635,7 +651,14 @@ export default function Page() {
               </p>
             ))}
           </details>
-          <p>Introductions are {data.enabled ? 'enabled' : 'switched off'}.</p>
+          <p>{modeCopy[data.introductionMode] ?? modeCopy.simulation}</p>
+          <p>
+            {data.counts.simulated_introductions ?? 0} simulated introduction
+            {(data.counts.simulated_introductions ?? 0) === 1 ? '' : 's'} ·{' '}
+            {data.counts.live_introductions ?? 0} live introduction
+            {(data.counts.live_introductions ?? 0) === 1 ? '' : 's'}. Live
+            records stay at zero while Live is unavailable.
+          </p>
           <p>
             Simulated pilot. Resolve the dwelling, review the terms and approve
             disclosure in Opportunities. After the renter confirms interest and
@@ -694,7 +717,18 @@ export default function Page() {
                     </div>
                   ))}
               </dl>
-              <RecordActions row={row} tab={tab} run={run} />
+              {row.introduction_kind ? (
+                <p>
+                  This introduction is recorded as{' '}
+                  {display(row.introduction_kind)}.
+                </p>
+              ) : null}
+              <RecordActions
+                row={row}
+                tab={tab}
+                run={run}
+                introductionMode={data.introductionMode ?? 'simulation'}
+              />
             </section>
           ))}
           <div className="journey-actions">

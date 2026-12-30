@@ -1,10 +1,10 @@
 # Stay & Own | Project status and review guide
 
-**Review snapshot · Phase 8 Increment 8.3 help-only enquiries and conditional purchase interest.** This checkout contains a working London pilot with synthetic data. It can demonstrate a journey from private interest to a recorded simulated conversation. Live customer acquisition, commercial viability and production readiness remain unproven.
+**Review snapshot · Phase 8 Increment 8.4 introduction controls and founder dashboard improvements.** This checkout contains a working London pilot with synthetic data. It can demonstrate a journey from private interest to a recorded simulated conversation. Live customer acquisition, commercial viability and production readiness remain unproven.
 
-**Review the full checkout.** Work has been delivered through stacked pull requests and later renter stages. The latest PR diff covers only the changes since its parent. Record the branch and commit with `git status -sb` and `git rev-parse HEAD`. Check for `apps/web`, `apps/api`, `packages/shared` and migrations through `0012_help_enquiries.sql`.
+**Review the full checkout.** Work has been delivered through stacked pull requests and later renter stages. The latest PR diff covers only the changes since its parent. Record the branch and commit with `git status -sb` and `git rev-parse HEAD`. Check for `apps/web`, `apps/api`, `packages/shared` and migrations through `0013_introduction_kind.sql`.
 
-Increment 8.3 lets a renter ask for help without creating purchase demand, and keeps timing that depends on price as a private clarification. Matching, introductions and privacy gates stay the same.
+Increment 8.4 makes introduction mode explicit as Disabled, Simulation or Live, keeps the product in Simulation, and lets founder review see help-only enquiries separately from purchase demand.
 
 ## Why this exists
 
@@ -30,11 +30,11 @@ This snapshot supplies context and grants no release approval.
 
 | Label | Current examples |
 | --- | --- |
-| Implemented | Synthetic renter and landlord journeys, browser calculators, invitation links, founder review, simulated introductions |
+| Implemented | Synthetic renter and landlord journeys, browser calculators, invitation links, founder review, simulated introductions, explicit introduction mode |
 | Approved decision | Keep synthetic gates; keep introductions in simulation; one Phase 8 increment per pull request; stop after each increment |
 | Working assumption | Calculator outputs are illustrations; joining remains free; the £12,060 figure is a rounded break-even concession under stated assumptions |
 | Unresolved question | Who pays, how much, legal classification, tax treatment, live retention wording, launch-area postcode list |
-| Future proposal | Live introductions, payments, published fees, explicit Disabled / Simulation / Live controls |
+| Future proposal | Live introductions, payments, published fees |
 
 ## What works and why
 
@@ -44,7 +44,7 @@ This snapshot supplies context and grants no release approval.
 | Ownership comparison | Explore a purchase price, estimated value, buyer status, 5% and 10% lower purchase prices, upfront cash, mortgage costs, rent and five- and ten-year outcomes. Figures stay in the browser. Stamp duty stays blank until buyer status is chosen. | [Calculation](../apps/web/app/renter/estimate/model.ts), [events](../apps/api/src/comparison.ts) |
 | Personal dashboard | Edit or withdraw interests independently. Exact-home checks require separate permission and occupancy confirmation. Prompt at six months and pause at twelve without renewal. | [Account UI](../apps/web/app/manage/), [management API](../apps/api/src/manage.ts) |
 | Landlord | Register a property, occupancy and ranked routes before committing to terms. Compare keeping, selling to a tenant and selling on the market. Save a proposal explicitly. | [Landlord UI](../apps/web/app/landlord/), [model](../packages/shared/src/landlord-comparison.ts), [offers](../apps/api/src/landlord.ts) |
-| Founder | Review people, properties, ambiguous units, matches, proposals, follow-ups and outcomes. Record findings, review versions and independent permissions. | [Dashboard](../apps/web/app/admin/page.tsx), [founder API](../apps/api/src/founder.ts), [measures](../apps/api/src/metrics.ts) |
+| Founder | Review people, help-only enquiries, properties, ambiguous units, matches, proposals, follow-ups and outcomes. Record findings, review versions and independent permissions. See introduction mode and whether a recorded introduction is simulated. | [Dashboard](../apps/web/app/admin/page.tsx), [founder API](../apps/api/src/founder.ts), [measures](../apps/api/src/metrics.ts) |
 | Local access | Fresh registrations, returning participants and allow-listed founders can open a matching synthetic email inline. Explicit verification remains required. | [Mailbox checks](../apps/web/lib/local-inbox.ts), [confirmation UI](../apps/web/app/local-inbox.tsx) |
 
 ### Boundaries to verify
@@ -53,6 +53,7 @@ This snapshot supplies context and grants no release approval.
 - Registration currently requires `RENTER_PREVIEW=true` and, for new emails, an `@example.com` address.
 - A postcode cannot establish a dwelling. Resolve uncertain units privately. A request for help does not authorise contact with the landlord.
 - A match starts a review. Asking a question or agreeing to discuss a proposal gives no permission to share contact details.
+- Introduction mode is Simulation. Live cannot be enabled by `INTRODUCTION_MODE=live` or by `INTRODUCTIONS_ENABLED`.
 - No live outreach, automatic property valuation, mortgage approval, developer inventory, payment collection or binding purchase agreement is provided.
 - The local test mailbox is for a private loopback environment only.
 
@@ -61,11 +62,12 @@ This snapshot supplies context and grants no release approval.
 These are factual observations from the current code. They are not new product decisions.
 
 1. The first-release specification banned calculators. The current product includes a renter comparison and a landlord comparison.
-2. `INTRODUCTIONS_ENABLED` is declared in Wrangler and local setup notes. The introduce command in `apps/api/src/founder.ts` does not read it. Simulated introductions can still be recorded after dual permission and the database gate.
-3. Help-only enquiries no longer require a saved current-home interest. Exact-home checks still need a separate permission and occupancy confirmation.
+2. Introduction mode is now explicit. The introduce command reads `INTRODUCTION_MODE`. Unset, unknown or `live` values resolve to Simulation. `INTRODUCTIONS_ENABLED` is ignored and is not a live-introduction switch. Disabled is the only mode that stops simulated recording.
+3. Help-only enquiries no longer require a saved current-home interest. Exact-home checks still need a separate permission and occupancy confirmation. Founder review lists those enquiries on a separate Help-only enquiries tab.
 4. Increment 8.2 asks buyer status before stamp duty and keeps estimated value separate from a lower purchase price.
 5. Increment 8.2 reads landlord cash released from the completion calculation and says when year 1 wealth still includes the property.
 6. The landlord calculator defaults do not produce the £12,060 illustration. That figure comes from a separate assumption set documented in [FINANCIAL_MODELS.md](FINANCIAL_MODELS.md).
+7. The database view named `live_notices` means current opportunity notices. It is not live introduction mode.
 
 ## Reproduce a case
 
@@ -75,14 +77,17 @@ Use separate browser profiles for renter, owner and founder. Use fresh fictional
 2. At `/landlord`, register that exact tenanted flat independently. Choose a sale to the current tenant. Save the terms.
 3. At `/admin`, review the candidate. Leave timing unknown and verify that disclosure is blocked. Use compatible synthetic answers for the positive path.
 4. In the renter account, reconfirm occupancy and interest, inspect the proposal, choose to discuss and review disclosure. Grant renter permission. Grant the second permission in the landlord account.
-5. Record a simulated introduction and then a conversation as distinct founder actions. Repeat after changing terms or withdrawing permission.
+5. Confirm the dashboard says Introduction mode: Simulation. Record a simulated introduction and then a conversation as distinct founder actions. Repeat after changing terms or withdrawing permission.
+6. Save a help-only enquiry and confirm it appears under Help-only enquiries, not in purchase-demand counts.
 
 ## How to interpret the numbers
 
 - **Active homes** count distinct resolved dwellings with verified current interest and active checks.
+- **Help-only enquiries** count verified help requests that have no saved purchase or search interest.
 - **Independent owner overlap** counts compatible independently registered owners at those homes.
 - **Calculator conversion** uses sessions. Do not infer unique people from visits.
 - **Case progress** distinguishes current workload from historical events. A simulated conversation is no evidence of agreement, completion or willingness to pay.
+- **Simulated introductions** are the only introduction records this pilot can create. A live count of zero is expected.
 - **The £12,060 illustration** is a rounded landlord break-even concession under one assumption set. It is not a fee, a typical discount, or evidence that a landlord would fund a transaction.
 
 ## Phase 8 increments
@@ -91,19 +96,19 @@ Use separate browser profiles for renter, owner and founder. Use fresh fictional
 | --- | --- | --- |
 | 8.1 | Documentation complete; pull request still blocked on GitHub App access | Documentation reconciliation and validation planning |
 | 8.2 | Complete on its branch; pull request still blocked on GitHub App access | Financial model corrections and calculator improvements |
-| 8.3 | This increment | Help-only enquiries and conditional purchase interest |
-| 8.4 | Not started | Introduction controls and founder dashboard improvements |
+| 8.3 | Complete on its branch | Help-only enquiries and conditional purchase interest |
+| 8.4 | This increment | Introduction controls and founder dashboard improvements |
 | 8.5 | Not started | Privacy, testing and technical hardening |
 
-Stop after 8.3 for founder review.
+Stop after 8.4 for founder review.
 
 ## Known gaps carried into later increments
 
-1. Introduction mode is not an explicit Disabled / Simulation / Live control. The unused environment flag should not be mistaken for a live-introduction switch. See Increment 8.4.
+1. Live introductions remain unavailable. Enabling Live needs a later approved release after legal checks.
 2. Privacy wording, retention, hosted protection, live delivery, recovery rehearsal and device accessibility remain launch gates. See Increment 8.5 and [PENDING_DETAILS.md](PENDING_DETAILS.md).
 3. Commercial pricing, legal classification and willingness to pay remain open. Research can start from [VALIDATION_PLAN.md](VALIDATION_PLAN.md) without waiting for later code increments.
 4. Calculator outputs still need professional validation. Additional-property stamp duty and a property-specific valuation remain outside the model.
 
 ## Review deliverable
 
-Run the [checks](../README.md#checks) and report which passed, failed or could not run. For Increment 8.3, save a help-only enquiry, confirm it does not create a current-home interest, and confirm timing that depends on price stays private. Keep commercial hypotheses and founder decisions separate from verified defects.
+Run the [checks](../README.md#checks) and report which passed, failed or could not run. For Increment 8.4, confirm the dashboard is in Simulation, that Live cannot be enabled by configuration, that a simulated introduction still needs current review and both permissions, and that help-only enquiries appear separately from purchase demand. Keep commercial hypotheses and founder decisions separate from verified defects.
