@@ -114,3 +114,14 @@ The app requires both preview flags, exact local web and Worker origins, no Verc
 ## Review handover
 
 Use AGENTS.md for stable working instructions and docs/PROJECT_STATUS.md for the evolving implementation map, evidence, unresolved findings and review walkthrough. The README points to both. Preserve the original renter proposal as historical context. The three recent product review findings remain open for founder discussion.
+
+## Phase 8 Increment 8.1 · Documentation reconciliation
+
+- Keep the original first-release specification as `docs/PRODUCT_SPEC_FIRST_RELEASE.md` and rewrite `docs/PRODUCT_SPEC.md` as the current consolidated specification. Later approved increments already superseded several first-release “have not” items, especially the calculator ban.
+- Preserve `DECISIONS.md` and the original development briefs unchanged except for this new Phase 8 entry.
+- Treat landlord-funded transactions as a hypothesis. Do not publish a fee or treat the £12,060 illustration as a commercial result.
+- Reproduce the landlord illustration from the founder’s stated assumptions using the current landlord model. The rounded break-even concession is £12,060. The unrounded gap is £12,060.40. No arithmetic correction was required once those assumptions were used.
+- Document that `INTRODUCTIONS_ENABLED` is currently unused by the introduce command. Leave the code unchanged in this increment. Increment 8.4 must make Disabled, Simulation and Live explicit and keep the product in Simulation.
+- Record known calculator and presentation limits for Increment 8.2 rather than correcting them here.
+- Research may start from the interview guides before later code increments finish. Research does not open live registration or outreach.
+- A documentation-only pull request still runs lint, typecheck and tests. Screenshots are unnecessary because the interface does not change.
