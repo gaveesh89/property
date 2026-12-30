@@ -155,3 +155,12 @@ Use AGENTS.md for stable working instructions and docs/PROJECT_STATUS.md for the
 - Add a Help-only enquiries tab. Keep those records out of purchase-demand counts. CSV export for that tab uses coded identifiers and timestamps only.
 - Add `introduction_kind` to the transactions CSV as a coded field. Keep names, emails and full addresses out of exports.
 - Leave the historical `live_notices` view name unchanged. It still means current opportunity notices.
+
+## Phase 8 Increment 8.5 · Privacy, testing and technical hardening
+
+- Stop returning the renter’s first name in the landlord permission preview. The `live_notices` column `renter` is that first name. The landlord preview now uses the neutral label “the other participant in this review”.
+- Keep the existing permission sentence. Only the recipient label changed, so the landlord is not told who registered.
+- Add automated checks for duplicate-email response identity, same-postcode different-flat non-match, landlord preview isolation, withdraw from headline counts including help-only enquiries, and absence of server secret names in client bundles.
+- Keep synthetic registration gates, Simulation mode and Live unavailability unchanged.
+- Update the runbook, launch checklist and pending founder list so they describe Simulation rather than a disabled introduction flag. Leave founder, legal, tax and launch gates open.
+- Do not open live registration, live introductions, payments or outreach.

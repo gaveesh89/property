@@ -73,6 +73,8 @@ The first-release terms rules still apply:
 
 **Implemented introduction path.** Introduction mode is one of Disabled, Simulation or Live. The product remains in Simulation. A founder can record a simulated introduction only after current review, dual permission and the database introduction gate. Live introductions are not available. Requesting Live, or setting `INTRODUCTIONS_ENABLED`, cannot enable Live. `INTRODUCTIONS_ENABLED=false` is not a live-introduction switch and does not by itself disable simulated recording. Disabled is the explicit mode that stops recording.
 
+**Implemented permission preview.** A landlord can preview an introduction request only after the renter has granted permission. The preview names the other participant in neutral terms. It does not return the renter’s name, email or address.
+
 ## 6. Data, security and retention
 
 The first-release security rules still apply: shared zod validation, signed Worker requests, server-side Turnstile, rate limits, identical duplicate-email responses, single-use tokens, founder allow-list, audit of record views and exports, no personal data in logs, and deletion that keeps only anonymised counts and minimum consent proof.
@@ -124,16 +126,17 @@ The original build phases 0 to 7 are historical. They remain listed in [PRODUCT_
 ## 11. Acceptance tests
 
 These tests still apply to the synthetic pilot:
-- Landlord session and invitation endpoints return no renter data in any response
+- Landlord session, invitation and permission-preview endpoints return no renter data in any response
 - Registering the same home on both sides changes nothing either user can see
 - Same postcode, different flat: no match
 - Renter sign-up sends nothing to any other address
 - Expired, reused or revoked tokens fail
 - Duplicate email gives the same response as a new one
 - Introductions cannot be recorded with only one permission
-- Withdraw removes the person from headline dashboard numbers
+- Withdraw removes the person from headline dashboard numbers, including help-only counts
 - Both journeys complete on a 375px screen and by keyboard only
 - No third-party cookies and no analytics requests
+- Client bundles contain no Worker HMAC secret, Turnstile secret or founder allow-list
 
 Introductions cannot be recorded with only one permission. In Simulation, a simulated introduction can be recorded after current review and both permissions. Disabled blocks recording. Live cannot be reached by configuration.
 

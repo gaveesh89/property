@@ -301,7 +301,7 @@ export async function manage(env: RenterEnv, session: string, change: Change) {
     if (change.kind === 'preview_permission') {
       const preview = await sql(
         `SELECT review_id,property,route,terms,version,
-        ${renterSide ? "'the registered owner of this dwelling'" : 'renter'} recipient,
+        ${renterSide ? "'the registered owner of this dwelling'" : "'the other participant in this review'"} recipient,
         ${renterSide ? 'renter_permission' : 'landlord_permission'} granted ${filter}`,
         ...args
       ).first();
