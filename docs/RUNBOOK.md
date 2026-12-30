@@ -24,7 +24,7 @@ The browser calls the Next server. The server signs each request to the Worker. 
 | Next server | WORKER_ORIGIN and WORKER_HMAC_SECRET must point to the same environment as the Worker. RENTER_PREVIEW enables only synthetic forms. |
 | Browser build | NEXT_PUBLIC_TURNSTILE_SITE_KEY is the public widget key. Rebuild after changing it. |
 | Worker | Set the corresponding HMAC secret, TURNSTILE_SECRET, exact TURNSTILE_HOSTNAME, WEB_ORIGIN, named EMAIL_FROM, EMAIL binding and ADMIN_EMAILS. PILOT_POSTCODES is a synthetic fixture. |
-| Data and access | Verify EU jurisdiction, database ID, authenticated preview access, the authorised reviewer list and INTRODUCTION_MODE=simulation before a hosted review. INTRODUCTIONS_ENABLED is not a live-introduction switch. |
+| Data and access | Verify EU jurisdiction, database ID, authenticated preview access, the authorised reviewer list and INTRODUCTION_MODE=simulation before a hosted review. INTRODUCTIONS_ENABLED is not a live-introduction switch. Confirm a landlord permission preview does not name the renter. |
 
 Rotate the HMAC secret on both servers in a coordinated change with collection closed. Test one synthetic verification before reopening. Remove departing founders from ADMIN_EMAILS. The Worker checks the current allow-list on each dashboard request.
 

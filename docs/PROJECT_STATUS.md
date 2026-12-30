@@ -1,10 +1,10 @@
 # Stay & Own | Project status and review guide
 
-**Review snapshot · Phase 8 Increment 8.4 introduction controls and founder dashboard improvements.** This checkout contains a working London pilot with synthetic data. It can demonstrate a journey from private interest to a recorded simulated conversation. Live customer acquisition, commercial viability and production readiness remain unproven.
+**Review snapshot · Phase 8 Increment 8.5 privacy, testing and technical hardening.** This checkout contains a working London pilot with synthetic data. It can demonstrate a journey from private interest to a recorded simulated conversation. Live customer acquisition, commercial viability and production readiness remain unproven.
 
 **Review the full checkout.** Work has been delivered through stacked pull requests and later renter stages. The latest PR diff covers only the changes since its parent. Record the branch and commit with `git status -sb` and `git rev-parse HEAD`. Check for `apps/web`, `apps/api`, `packages/shared` and migrations through `0013_introduction_kind.sql`.
 
-Increment 8.4 makes introduction mode explicit as Disabled, Simulation or Live, keeps the product in Simulation, and lets founder review see help-only enquiries separately from purchase demand.
+Increment 8.5 closes remaining synthetic-pilot privacy, test and operational-safety defects. Introduction mode remains Simulation. Live collection stays closed.
 
 ## Why this exists
 
@@ -68,6 +68,7 @@ These are factual observations from the current code. They are not new product d
 5. Increment 8.2 reads landlord cash released from the completion calculation and says when year 1 wealth still includes the property.
 6. The landlord calculator defaults do not produce the £12,060 illustration. That figure comes from a separate assumption set documented in [FINANCIAL_MODELS.md](FINANCIAL_MODELS.md).
 7. The database view named `live_notices` means current opportunity notices. It is not live introduction mode.
+8. Increment 8.5 stops the landlord permission preview from returning the renter’s first name. The preview now uses a neutral participant label.
 
 ## Reproduce a case
 
@@ -76,7 +77,7 @@ Use separate browser profiles for renter, owner and founder. Use fresh fictional
 1. Register a renter at `/renter` for their current home. Verify the email. Save a postcode first, then activate checks for a complete fictional flat address.
 2. At `/landlord`, register that exact tenanted flat independently. Choose a sale to the current tenant. Save the terms.
 3. At `/admin`, review the candidate. Leave timing unknown and verify that disclosure is blocked. Use compatible synthetic answers for the positive path.
-4. In the renter account, reconfirm occupancy and interest, inspect the proposal, choose to discuss and review disclosure. Grant renter permission. Grant the second permission in the landlord account.
+4. In the renter account, reconfirm occupancy and interest, inspect the proposal, choose to discuss and review disclosure. Grant renter permission. In the landlord account, preview the request and confirm it does not name the renter. Then grant the second permission.
 5. Confirm the dashboard says Introduction mode: Simulation. Record a simulated introduction and then a conversation as distinct founder actions. Repeat after changing terms or withdrawing permission.
 6. Save a help-only enquiry and confirm it appears under Help-only enquiries, not in purchase-demand counts.
 
@@ -97,18 +98,18 @@ Use separate browser profiles for renter, owner and founder. Use fresh fictional
 | 8.1 | Documentation complete; pull request still blocked on GitHub App access | Documentation reconciliation and validation planning |
 | 8.2 | Complete on its branch; pull request still blocked on GitHub App access | Financial model corrections and calculator improvements |
 | 8.3 | Complete on its branch | Help-only enquiries and conditional purchase interest |
-| 8.4 | This increment | Introduction controls and founder dashboard improvements |
-| 8.5 | Not started | Privacy, testing and technical hardening |
+| 8.4 | Complete on its branch | Introduction controls and founder dashboard improvements |
+| 8.5 | This increment | Privacy, testing and technical hardening |
 
-Stop after 8.4 for founder review.
+Stop after 8.5 for founder review.
 
 ## Known gaps carried into later increments
 
 1. Live introductions remain unavailable. Enabling Live needs a later approved release after legal checks.
-2. Privacy wording, retention, hosted protection, live delivery, recovery rehearsal and device accessibility remain launch gates. See Increment 8.5 and [PENDING_DETAILS.md](PENDING_DETAILS.md).
+2. Privacy wording, retention, hosted protection, live delivery, recovery rehearsal and device accessibility remain launch gates. See [PENDING_DETAILS.md](PENDING_DETAILS.md) and [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
 3. Commercial pricing, legal classification and willingness to pay remain open. Research can start from [VALIDATION_PLAN.md](VALIDATION_PLAN.md) without waiting for later code increments.
 4. Calculator outputs still need professional validation. Additional-property stamp duty and a property-specific valuation remain outside the model.
 
 ## Review deliverable
 
-Run the [checks](../README.md#checks) and report which passed, failed or could not run. For Increment 8.4, confirm the dashboard is in Simulation, that Live cannot be enabled by configuration, that a simulated introduction still needs current review and both permissions, and that help-only enquiries appear separately from purchase demand. Keep commercial hypotheses and founder decisions separate from verified defects.
+Run the [checks](../README.md#checks) and report which passed, failed or could not run. For Increment 8.5, confirm the privacy tests in the current specification, that synthetic registration gates remain, that a landlord permission preview does not name the renter, and that founder launch gates remain listed rather than marked done. Keep commercial hypotheses and founder decisions separate from verified defects.

@@ -21,6 +21,15 @@ for (const scheme of ['light', 'dark']) {
       if (path === '/' && scheme === 'light') {
         await page.screenshot({ path: `test-results/home-${info.project.name}.png`, fullPage: true });
       }
+      const scripts = await page.locator('script[src]').evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute('src')).filter(Boolean)
+      );
+      for (const src of scripts) {
+        const url = new URL(src, baseURL);
+        if (url.origin !== baseURL) continue;
+        const body = await (await page.request.get(url.href)).text();
+        expect(body).not.toMatch(/WORKER_HMAC_SECRET|TURNSTILE_SECRET|ADMIN_EMAILS/);
+      }
     }
     expect(external).toEqual([]);
     expect(await context.cookies()).toEqual([]);

@@ -149,7 +149,13 @@ test('verification saves one renter with all routes, checks consent and never se
   assert.deepEqual(confirmations.map(r=>r.status).sort(),[200,410]);
   const saved=await confirmations.find(r=>r.status===200).json();
   assert.equal(saved.firstChoice,'new_build');assert.equal(saved.routes.length,3);assert.equal(saved.outside,true);
-  const duplicate=await enrol({...sample,firstName:'Changed'});
+  const duplicateResponse=await register(env,{...sample,firstName:'Changed'},sender);
+  const freshResponse=await register(env,{...sample,email:'fresh-journey@example.com'},sender);
+  assert.equal(duplicateResponse.status,202);
+  assert.equal(freshResponse.status,duplicateResponse.status);
+  assert.equal(await duplicateResponse.text(),'');
+  assert.equal(await freshResponse.text(),'');
+  const duplicate=messages.at(-2).text.match(/verify#([a-f0-9]{64})/)[1];
   const repeated=await (await verify(env,duplicate)).json();
   assert.equal(repeated.existing,true);
   assert.notEqual(repeated.session,saved.session);
@@ -160,7 +166,8 @@ test('verification saves one renter with all routes, checks consent and never se
   const expired=await enrol(sample);
   await db.prepare('UPDATE pending_renters SET expires_at=0').run();
   assert.equal((await verify(env,expired)).status,410);
-  assert.equal(messages.length,3);
+  assert.equal(messages.length,4);
+  assert.equal(messages.at(-2).to,'fresh-journey@example.com');
 });
 
 test('a verified landlord can rank routes, return to owned terms and request help privately',async()=>{
@@ -325,6 +332,8 @@ test('founder sessions, private unit matching, consent gates, exports and active
   await sql("INSERT INTO opportunity_events(contact_id,property_id,decision) VALUES('demo-r','home','activate')").run();
   const matched=(await view('possible')).rows.filter(r=>r.renter==='demo-r');
   assert.deepEqual(matched.map(r=>r.status).sort(),['needs_check','possible_match']);
+  assert.equal(matched.some(r=>String(r.property).startsWith('3 ')),false);
+  assert.match(matched.find(r=>r.status==='possible_match').property,/^Unit 2 /);
   const {id}=matched.find(r=>r.status==='possible_match');
   const before=(await view('people')).counts;
   assert.equal(before.renters,baseline.renters+1);
@@ -390,7 +399,9 @@ test('founder sessions, private unit matching, consent gates, exports and active
   assert.equal((await decide(renterToken)).status,409);
   code=await review();
   await release();
-  assert.equal((await manage(env,renterToken,{kind:'preview_permission',review:code})).status,200);
+  const renterPreview=await (await manage(env,renterToken,{kind:'preview_permission',review:code})).json();
+  assert.equal(renterPreview.recipient,'the registered owner of this dwelling');
+  assert.doesNotMatch(JSON.stringify(renterPreview),/demo-l|demo-l@example.com/);
   const {recordUsage}=await import('../src/manage.ts');
   for(const event of ['estimate','finish_private','finish_private'])await recordUsage(db,renterToken,{role:'renter',event});
   for(const event of ['compare','keep_letting','direct'])await recordUsage(db,landlordToken,{role:'landlord',property:'same',event});
@@ -402,6 +413,12 @@ test('founder sessions, private unit matching, consent gates, exports and active
   assert.deepEqual(await approved(),[]);
   assert.equal((await decide(renterToken)).status,204);
   assert.equal((await approved())[0].review_id,code);
+  const landlordPreviewResponse=await manage(env,landlordToken,{kind:'preview_permission',review:code});
+  assert.equal(landlordPreviewResponse.status,200);
+  const landlordPreview=await landlordPreviewResponse.json();
+  assert.equal(landlordPreview.recipient,'the other participant in this review');
+  assert.doesNotMatch(JSON.stringify(landlordPreview),/demo-r|demo-r@example.com|renter_email|renter_address/);
+  assert.equal(JSON.stringify(await (await dashboardProfile(db,landlordToken)).json()).includes('demo-r'),false);
   const simulate=(e=env)=>act({kind:'introduce',id,review:code},e);
   assert.equal((await simulate()).status,409);
   assert.equal((await decide(landlordToken)).status,204);
@@ -442,8 +459,14 @@ test('founder sessions, private unit matching, consent gates, exports and active
   assert.match(csv,/introduction_kind/);
   assert.match(csv,/simulation/);
   assert.ok(await sql("SELECT id FROM admin_audit WHERE action='export_transactions' AND record_id=?",id).first());
-  await sql("UPDATE contacts SET status='withdrawn' WHERE id IN ('demo-l','demo-r')").run();
-  assert.deepEqual((await view('transactions')).counts,{...baseline,withdrawals:baseline.withdrawals+1});
+  const beforeWithdraw=(await view('people')).counts;
+  assert.equal((await manage(env,renterToken,{kind:'withdraw'})).status,204);
+  assert.equal((await manage(env,landlordToken,{kind:'withdraw'})).status,204);
+  const afterWithdraw=(await view('people')).counts;
+  assert.equal(afterWithdraw.renters,beforeWithdraw.renters-1);
+  assert.equal(afterWithdraw.properties,beforeWithdraw.properties-4);
+  assert.equal(afterWithdraw.introductions,baseline.introductions);
+  assert.equal(afterWithdraw.homes,baseline.homes);
   await sql('UPDATE founder_sessions SET expires_at=0').run();
   assert.equal((await act({kind:'view',tab:'people',page:0})).status,401);
   assert.equal(messages.length,1);
@@ -732,7 +755,20 @@ test('help-only enquiries stay separate from purchase demand and landlord contac
  const demandAfter=await db.prepare('SELECT '+demand+' 1').first();
  assert.equal(demandAfter.help_only,before.help_only);
  assert.equal(demandAfter.current_renters,before.current_renters+2);
+ await manage(env,depends.session,{kind:'withdraw'});
+ const afterWithdraw=await db.prepare('SELECT '+demand+' 1').first();
+ assert.equal(afterWithdraw.help_only,before.help_only);
+ assert.equal(afterWithdraw.current_renters,before.current_renters+1);
+ await register(env,{email:'help-withdraw@example.com',firstName:'Pilot',adult:true,privacy:true,marketing:false,helpOnly:true});
+ const helpWithdraw=await (await verify(env,link())).json();
+ const helpBeforeWithdraw=await db.prepare('SELECT '+demand+' 1').first();
+ assert.equal(helpBeforeWithdraw.help_only,before.help_only+1);
+ await manage(env,helpWithdraw.session,{kind:'withdraw'});
+ const helpAfterWithdraw=await db.prepare('SELECT '+demand+' 1').first();
+ assert.equal(helpAfterWithdraw.help_only,before.help_only);
+ assert.equal(helpAfterWithdraw.current_renters,before.current_renters+1);
  await manage(env,saved.session,{kind:'delete'});
+ await manage(env,helpWithdraw.session,{kind:'delete'});
  await manage(env,depends.session,{kind:'delete'});
  await manage(env,ownerSession,{kind:'delete'});
 });
